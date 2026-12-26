@@ -1,0 +1,168 @@
+export interface Film {
+  slug: string;
+  title: string;
+  /** First day in Sri Lankan cinemas. */
+  release: string;
+  /** Minutes. Missing while the distributor has not said. */
+  runtime?: number;
+  rating?: string;
+  languages: string[];
+  genres: string[];
+  director: string;
+  cast: string[];
+  line: string;
+  story: string;
+  /** Strongest colour of poster and still (tools/film.mjs prints it), made readable on a dark page. */
+  accent: string;
+  /** Part of the wide still that has to stay visible on narrow screens. */
+  focus: string;
+}
+
+/** Newest first. Dates, running times and names are the ones of the Lite Cinemas programme. */
+export const films: readonly Film[] = [
+  {
+    slug: "shrek-5",
+    title: "Shrek 5",
+    release: "2027-06-30",
+    languages: ["English"],
+    genres: ["Comedy", "Animation", "Family"],
+    director: "Walt Dohrn, Conrad Vernon",
+    cast: ["Mike Myers", "Eddie Murphy", "Cameron Diaz", "Zendaya"],
+    line: "Back out of the swamp.",
+    story:
+      "Shrek, Donkey and Fiona are on the road again, and this time the children come along. Felicia has left the swamp to learn magic, and the family travels to the city of Further, Further Away to bring her home.",
+    accent: "#86c546",
+    focus: "68% 50%",
+  },
+  {
+    slug: "spider-man-beyond-the-spider-verse",
+    title: "Spider-Man: Beyond the Spider-Verse",
+    release: "2027-06-16",
+    languages: ["English"],
+    genres: ["Animation", "Action", "Science fiction"],
+    director: "Bob Persichetti, Justin K. Thompson",
+    cast: ["Shameik Moore", "Hailee Steinfeld", "Oscar Isaac", "Brian Tyree Henry"],
+    line: "Wrong universe. No way home.",
+    story:
+      "Miles is trapped in a world that never had a Spider-Man. The Prowler wears his face, the Spider Society is after him, and his father's life depends on how fast he finds the way back.",
+    accent: "#d763ca",
+    focus: "62% 50%",
+  },
+  {
+    slug: "godzilla-x-kong-supernova",
+    title: "Godzilla x Kong: Supernova",
+    release: "2027-03-24",
+    languages: ["English"],
+    genres: ["Action", "Science fiction"],
+    director: "Grant Sputore",
+    cast: ["Kaitlyn Dever", "Jack O'Connell", "Dan Stevens", "Sam Neill"],
+    line: "Something bigger than both of them.",
+    story:
+      "Crystal meteors fall from the sky, and they are only the first sign. Humans and Titans have to stand together. Then Kong is infected by the enemy that came to destroy Godzilla.",
+    accent: "#4eb0ea",
+    focus: "58% 50%",
+  },
+  {
+    slug: "sonic-the-hedgehog-4",
+    title: "Sonic the Hedgehog 4",
+    release: "2027-03-11",
+    languages: ["English"],
+    genres: ["Action", "Comedy", "Family"],
+    director: "Jeff Fowler",
+    cast: ["Ben Schwartz", "Jim Carrey", "Kristen Bell", "Keanu Reeves"],
+    line: "Faster than history.",
+    story:
+      "Life in Green Hills is quiet until a hedgehog with a very large hammer turns up. Her name is Amy, and she knows that Dr. Robotnik is alive and wants to rewrite the past.",
+    accent: "#3fce52",
+    focus: "70% 50%",
+  },
+  {
+    slug: "ice-age-boiling-point",
+    title: "Ice Age: Boiling Point",
+    release: "2027-01-28",
+    runtime: 103,
+    languages: ["English"],
+    genres: ["Animation", "Adventure", "Family"],
+    director: "John Donkin",
+    cast: ["Ray Romano", "John Leguizamo", "Denis Leary", "Queen Latifah"],
+    line: "The herd gets into hot water.",
+    story:
+      "Manny, Sid, Diego and Ellie set out for parts of the Lost World that nobody has seen, full of dinosaurs and lava. Scrat only wants his acorn, and this time he is not the only Scrat.",
+    accent: "#ef8f4e",
+    focus: "55% 40%",
+  },
+  {
+    slug: "the-angry-birds-movie-3",
+    title: "The Angry Birds Movie 3",
+    release: "2027-01-01",
+    runtime: 96,
+    rating: "PG",
+    languages: ["English"],
+    genres: ["Animation", "Comedy", "Family"],
+    director: "John Rice",
+    cast: ["Jason Sudeikis", "Josh Gad", "Danny McBride", "Emma Myers"],
+    line: "Saving the world is easy. Try raising chicks.",
+    story:
+      "Red has handled pigs, eagles and an ice volcano. Now comes the hard part: being a father, while the world needs saving once more.",
+    accent: "#ffc53a",
+    focus: "50% 40%",
+  },
+  {
+    slug: "king",
+    title: "King",
+    release: "2026-12-25",
+    runtime: 197,
+    rating: "PG",
+    languages: ["Hindi", "Tamil"],
+    genres: ["Action", "Thriller"],
+    director: "Siddharth Anand",
+    cast: ["Shah Rukh Khan", "Suhana Khan", "Deepika Padukone", "Abhishek Bachchan"],
+    line: "One teacher. One student. No way back.",
+    story:
+      "A mentor and his student set out on a journey that nobody expects them to survive. Everything he knows about staying alive, she has to learn on the way.",
+    accent: "#ff4b5c",
+    focus: "46% 40%",
+  },
+  {
+    slug: "avengers-doomsday",
+    title: "Avengers: Doomsday",
+    release: "2026-12-17",
+    runtime: 150,
+    rating: "PG",
+    languages: ["English", "Tamil"],
+    genres: ["Action", "Science fiction"],
+    director: "Anthony Russo, Joe Russo",
+    cast: ["Robert Downey Jr.", "Chris Evans", "Chris Hemsworth", "Pedro Pascal"],
+    line: "Three universes. One Doom.",
+    story:
+      "Heroes from three universes are on a collision course. Between them stands Victor von Doom, a threat that none of them has ever met.",
+    accent: "#35c6d6",
+    focus: "50% 20%",
+  },
+  {
+    slug: "eka-gei-sokari",
+    title: "Eka Gei Sokari",
+    release: "2026-12-04",
+    runtime: 115,
+    rating: "PG",
+    languages: ["Sinhala"],
+    genres: ["Drama", "History"],
+    director: "Jackson Anthony",
+    cast: [
+      "Udari Warnakulasooriya",
+      "Akhila Dhanuddhara",
+      "Sajitha Anthony",
+      "Wilson Gunaratne",
+    ],
+    line: "One house in Wellassa. Two brothers. One Sokari.",
+    story:
+      "The 1930s, in a hill village called Akiriyankumbura. Sedera Menike is beautiful, and her brothers Dingira and Dungura watch over her every step.",
+    accent: "#e6b771",
+    focus: "66% 40%",
+  },
+];
+
+export const filmBySlug = (slug: string) => films.find((film) => film.slug === slug);
+
+export const picture = (film: Film, kind: "poster" | "wide" | "screen" | "seat") =>
+  `/films/${film.slug}/${kind}.webp`;
