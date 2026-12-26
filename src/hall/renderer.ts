@@ -8,7 +8,7 @@ export interface HallOptions {
   film: string;
   reducedMotion?: boolean;
   onReady?: () => void;
-  /** The graphics card was taken away (a phone in the background, for example). */
+  /** Too slow, or the graphics card was taken away (a phone in the background, for example). */
   onLost?: () => void;
 }
 
@@ -38,9 +38,13 @@ export interface Hall {
 
 const FOV = 84;
 const MAX_PITCH = 1.1;
+/** Pixels of the picture for one pixel of the page, at least. */
+const MIN_DENSITY = 0.8;
+/** Milliseconds for one picture. Slower than this, looking around is no fun. */
+const TOO_SLOW = 60;
 
 /**
- * Draws the hall into a canvas. Resolves to null when the browser has no WebGL 2.
+ * Draws the hall into a canvas. Resolves to null without WebGL 2 or a graphics card.
  * The work comes in small pieces, so that taps on the page are answered in between.
  */
 export async function createHall(
@@ -51,7 +55,8 @@ export async function createHall(
     antialias: true,
     alpha: false,
     powerPreference: "default",
-    desynchronized: false,
+    // Without a graphics card every picture takes seconds. The photograph is better then.
+    failIfMajorPerformanceCaveat: true,
   });
   if (!gl) return null;
 
@@ -179,7 +184,27 @@ export async function createHall(
     if (slow.length < 12) return;
     const middle = slow.sort((a, b) => a - b)[6];
     slow.length = 0;
-    if (middle > 30 && density > 0.8) density = Math.max(0.8, density * 0.75);
+    if (middle > 30) density = Math.max(MIN_DENSITY, density * 0.75);
+  }
+
+  /** Finds the resolution that this device can draw. False if there is none. */
+  function fastEnough() {
+    const time = () => {
+      const start = performance.now();
+      draw(start);
+      // Reading one pixel back waits until the whole picture is done.
+      gl!.readPixels(0, 0, 1, 1, gl!.RGBA, gl!.UNSIGNED_BYTE, new Uint8Array(4));
+      return performance.now() - start;
+    };
+    const wanted = density;
+    density = Math.min(wanted, MIN_DENSITY);
+    // The first picture is always slow, because the card prepares everything for it.
+    time();
+    const needed = time();
+    if (needed > TOO_SLOW) return false;
+    // Twice the density means four times the pixels.
+    density = Math.min(wanted, density * Math.sqrt(TOO_SLOW / needed));
+    return true;
   }
 
   function ask() {
@@ -220,11 +245,13 @@ export async function createHall(
       gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_S, gl!.CLAMP_TO_EDGE);
       gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_T, gl!.CLAMP_TO_EDGE);
       power = powerOf(image);
-      draw(performance.now());
-      if (!shown) {
-        shown = true;
-        options.onReady?.();
+      if (shown) return draw(performance.now());
+      if (!fastEnough()) {
+        alive = false;
+        return options.onLost?.();
       }
+      shown = true;
+      options.onReady?.();
     };
     image.src = url;
   }
