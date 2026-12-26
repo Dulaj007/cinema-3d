@@ -40,6 +40,6 @@ There is no model file and no 3D library. [`room.ts`](../src/hall/room.ts) build
 
 - A picture of the same view is there at once. The live hall takes over when it is ready, and the picture stays on devices without 3D.
 - It draws only when something changes, so a phone stays cool.
-- It starts in small pieces, and it lowers its resolution when a phone cannot keep up.
+- It starts in small pieces, measures how long one picture takes, and lowers its resolution when a phone cannot keep up. On a computer without a graphics card the photograph stays.
 
 After a change of the hall or of a film, run `node tools/stills.mjs` to photograph the hall again.
