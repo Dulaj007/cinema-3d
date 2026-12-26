@@ -24,7 +24,7 @@ The decisions of the first version are in the history of this file. These are th
 
 ## Technology
 
-12. **Pages are built ahead** and refreshed every ten minutes. The clock of the phone only hides shows that have started, so the first picture is never wrong.
+12. **Pages are built ahead** and refreshed every ten minutes. The clock of the phone hides shows that have started. A page that is older than half an hour is swapped for a new one while somebody reads it, because the first visitor after a quiet night gets the version from yesterday.
 13. **Times are written by hand** with the fixed offset of Sri Lanka (+5:30). A phone in another country shows the time of the cinema.
 14. **Few packages.** Next.js, React and icons. Slides, sheets, tickets, QR code and calendar are small enough to write.
 15. **Colours come from the pictures.** `tools/film.mjs` finds the strongest colours of poster and still, and a test makes sure that text in them can be read.
