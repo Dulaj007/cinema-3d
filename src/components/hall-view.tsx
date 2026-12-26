@@ -101,6 +101,7 @@ export function HallView({
 
   return (
     <div
+      data-hall={state}
       className={`bg-night isolate overflow-hidden ${big ? "fixed inset-0 z-[60]" : `relative ${className}`}`}
     >
       <Image
