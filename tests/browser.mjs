@@ -1,0 +1,292 @@
+// Uses the finished site in a real Chrome, the way a visitor does.
+//   npm run build && npm run test:browser
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { after, before, describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright-core";
+
+const port = 4173;
+const site = `http://localhost:${port}`;
+// The machines of the pipeline have no graphics card.
+const graphics = process.env.CI
+  ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
+  : ["--ignore-gpu-blocklist"];
+const phone = {
+  viewport: { width: 390, height: 740 },
+  deviceScaleFactor: 2,
+  isMobile: true,
+  hasTouch: true,
+};
+const computer = { viewport: { width: 1366, height: 768 } };
+const pages = [
+  "/",
+  "/movies",
+  "/movies/king",
+  "/movies/shrek-5",
+  "/schedule",
+  "/hall",
+  "/visit",
+  "/tickets",
+  "/help",
+  "/privacy",
+  "/terms",
+];
+
+let server;
+let browser;
+
+before(async () => {
+  server = spawn(
+    process.execPath,
+    [
+      fileURLToPath(new URL("../node_modules/next/dist/bin/next", import.meta.url)),
+      "start",
+      "-p",
+      String(port),
+    ],
+    { stdio: ["ignore", "pipe", "inherit"] },
+  );
+  await new Promise((resolve, reject) => {
+    server.stdout.on("data", (text) => String(text).includes("Ready") && resolve());
+    server.once("exit", () =>
+      reject(
+        new Error("The server did not start. Is port 4173 free, and is there a build?"),
+      ),
+    );
+  });
+  browser = await chromium.launch({ channel: "chrome", args: graphics });
+});
+
+after(async () => {
+  await browser?.close();
+  server?.kill();
+});
+
+/** Opens a page and collects everything that goes wrong on the way. */
+async function visit(path, { from = browser, ...options } = {}) {
+  const context = await from.newContext({ ...phone, ...options });
+  const page = await context.newPage();
+  page.setDefaultTimeout(30_000);
+  const problems = [];
+  page.on("pageerror", (error) => problems.push(error.message));
+  page.on(
+    "console",
+    (message) => message.type() === "error" && problems.push(message.text()),
+  );
+  page.on(
+    "response",
+    (response) =>
+      response.status() >= 400 && problems.push(`${response.status()} ${response.url()}`),
+  );
+  await page.goto(site + path);
+  return { page, problems, close: () => context.close() };
+}
+
+/** Address of the first show of tomorrow. */
+async function tomorrow() {
+  const { page, close } = await visit("/schedule");
+  await page.getByRole("button", { name: "Tomorrow" }).click();
+  const address = await page
+    .locator('main a[href^="/book/"]')
+    .first()
+    .getAttribute("href");
+  await close();
+  return address;
+}
+
+const live = (page) =>
+  page.getByText("Drag to look around").waitFor({ state: "attached", timeout: 60_000 });
+const yours = (page) =>
+  page
+    .locator('[data-seat][data-state="yours"]')
+    .evaluateAll((seats) => seats.map((seat) => seat.dataset.seat).sort());
+
+describe("the site", { timeout: 600_000 }, () => {
+  for (const [device, options] of [
+    ["a phone", phone],
+    ["a computer", computer],
+  ])
+    it(`books seats on ${device}`, async () => {
+      const { page, problems, close } = await visit("/", options);
+      await page.getByRole("button", { name: "Tomorrow" }).first().click();
+      await page.locator('main li a[href^="/book/"]').first().click();
+      await live(page);
+      assert.equal(
+        (await yours(page)).length,
+        2,
+        "two good seats are chosen from the start",
+      );
+      const start = page.url();
+
+      // A couple box, then three people in normal seats.
+      await page.locator('[data-box="left"][data-state="free"]').first().click();
+      await page.getByText("Rs. 1,800").waitFor();
+      await page.getByRole("button", { name: "Children: one more" }).click();
+      await page.getByRole("button", { name: "Best seats" }).click();
+      const seats = await yours(page);
+      assert.equal(seats.length, 3);
+      await page.getByText("Rs. 2,000").waitFor();
+
+      // The seat that is touched is always part of the group.
+      const free = page.locator('[data-seat][data-state="free"]:not([data-box])').first();
+      const wanted = await free.getAttribute("data-seat");
+      await free.click();
+      assert.ok((await yours(page)).includes(wanted));
+      await page.getByRole("button", { name: "Best seats" }).click();
+
+      await page.getByRole("button", { name: "Continue" }).click();
+      await page.goBack();
+      assert.equal(page.url(), start, "back leads to the seats");
+      assert.deepEqual(await yours(page), seats, "the seats are still there");
+      await page.getByRole("button", { name: "Continue" }).click();
+
+      await page.getByRole("button", { name: "Make my sample ticket" }).click();
+      await page.getByText("Please tell us your name.").waitFor();
+      await page.getByLabel("Name").fill("Nimal");
+      await page.getByLabel("Mobile number").fill("071 234 5678");
+      await page.getByRole("button", { name: "Make my sample ticket" }).click();
+      await page.getByText("Sample. Not valid for entry.").waitFor();
+      const ticket = page.locator("article");
+      for (const text of ["Nimal", "Rs. 2,000"]) await ticket.getByText(text).waitFor();
+      assert.equal(
+        await page.evaluate(() => JSON.stringify(localStorage).includes("071")),
+        false,
+        "the number is not kept",
+      );
+
+      // These seats are gone now, also after coming back.
+      await page.goto(start);
+      await live(page);
+      for (const id of seats)
+        await page.locator(`[data-seat="${id}"][data-state="taken"]`).waitFor();
+      await page.goto(`${site}/tickets`);
+      page.on("dialog", (dialog) => dialog.accept());
+      await page.getByRole("button", { name: "Remove" }).click();
+      await page.getByText("No tickets on this phone yet").waitFor();
+      assert.deepEqual(problems, []);
+      await close();
+    });
+
+  it("can be used with the keyboard", async () => {
+    const { page, close } = await visit(await tomorrow(), computer);
+    await live(page);
+    const [first] = await yours(page);
+    await page.locator('[data-seat][tabindex="0"]').focus();
+    await page.keyboard.press("ArrowDown");
+    const below = await page.evaluate(() => document.activeElement.dataset.seat);
+    assert.ok(below && below[0] < first[0], "the next row is one letter earlier");
+    await page.getByRole("img", { name: /View of the screen/ }).focus();
+    for (const key of ["ArrowLeft", "ArrowUp"]) await page.keyboard.press(key);
+    await page.getByRole("button", { name: "Large view" }).click();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Large view" }).waitFor();
+    await close();
+  });
+
+  it("sells seats without 3D too", async () => {
+    const flat = await chromium.launch({
+      channel: "chrome",
+      args: ["--disable-gpu", "--disable-3d-apis"],
+    });
+    const { page, close } = await visit(await tomorrow(), { from: flat });
+    await page.locator("canvas").waitFor({ state: "attached" });
+    await page.waitForTimeout(2500);
+    assert.equal(await page.getByText("Drag to look around").count(), 0);
+    assert.equal(
+      await page
+        .locator('img[src*="seat.webp"]')
+        .evaluate((image) => image.naturalWidth > 0 && getComputedStyle(image).opacity),
+      "1",
+    );
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByLabel("Name").waitFor();
+    await close();
+    await flat.close();
+  });
+
+  it("fits on every screen and has no mistakes in it", async () => {
+    const book = await tomorrow();
+    await Promise.all(
+      [320, 390, 768, 1366].map(async (width) => {
+        for (const path of [...pages, book]) {
+          const { page, problems, close } = await visit(path, {
+            ...(width < 700 ? phone : computer),
+            viewport: { width, height: 740 },
+          });
+          await page.locator("h1").first().waitFor({ state: "attached" });
+          const extra = await page.evaluate(
+            () => document.documentElement.scrollWidth - innerWidth,
+          );
+          assert.ok(extra <= 0, `${path} is ${extra}px too wide at ${width}px`);
+          assert.equal(
+            await page.locator("h1").count(),
+            1,
+            `${path} needs one main heading`,
+          );
+          assert.deepEqual(problems, [], `${path} at ${width}px`);
+          await close();
+        }
+      }),
+    );
+  });
+
+  it("tells search engines what it is, and hides sample times from them", async () => {
+    const seen = new Set();
+    for (const path of pages) {
+      const html = await (await fetch(site + path)).text();
+      const title = html.match(/<title>(.*?)<\/title>/)?.[1];
+      assert.ok(title && !seen.has(title), `${path} needs its own title`);
+      seen.add(title);
+      const description =
+        html.match(/<meta name="description" content="([^"]+)"/)?.[1] ?? "";
+      assert.ok(description.length > 40, `${path} needs a description`);
+      const image = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+      assert.equal(
+        (await fetch(site + new URL(image).pathname)).status,
+        200,
+        `${path} needs a picture for previews`,
+      );
+      for (const [, json] of html.matchAll(
+        /<script type="application\/ld\+json">(.*?)<\/script>/gs,
+      ))
+        assert.ok(!JSON.parse(json)["@graph"], "sample times are not events");
+    }
+    const map = await (await fetch(`${site}/sitemap.xml`)).text();
+    for (const [, address] of map.matchAll(/<loc>(.*?)<\/loc>/g))
+      assert.equal((await fetch(site + new URL(address).pathname)).status, 200, address);
+    assert.match(await (await fetch(`${site}/robots.txt`)).text(), /Disallow: \/book\//);
+  });
+
+  it("has an icon for every browser and home screen", async () => {
+    const { page, close } = await visit("/");
+    const icons = await page
+      .locator('link[rel="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]')
+      .evaluateAll((links) => links.map((link) => link.href));
+    assert.ok(icons.length >= 4);
+    for (const icon of icons) assert.equal((await fetch(icon)).status, 200, icon);
+    const manifest = await (
+      await fetch(icons.find((icon) => icon.includes("manifest")))
+    ).json();
+    for (const { src } of manifest.icons)
+      assert.equal((await fetch(new URL(src, site))).status, 200, src);
+    await close();
+  });
+
+  it("still answers at the addresses of the first version, and nowhere else", async () => {
+    const where = async (path) => {
+      const response = await fetch(site + path, { redirect: "manual" });
+      return `${response.status} ${response.headers.get("location") ?? ""}`.trim();
+    };
+    assert.equal(await where("/screens/standard"), "308 /hall");
+    assert.equal(await where("/offers"), "308 /#prices");
+    assert.equal(await where("/contact"), "308 /visit");
+    for (const path of [
+      "/movies/nothing",
+      "/book/nothing",
+      "/book/2020-01-01-0000",
+      "/nothing",
+    ])
+      assert.equal(await where(path), "404", path);
+  });
+});
