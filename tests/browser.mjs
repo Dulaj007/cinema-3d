@@ -292,11 +292,15 @@ describe("the site", { timeout: 600_000 }, () => {
 
   it("tells search engines what it is, and hides sample times from them", async () => {
     const seen = new Set();
+    const address = (html) => html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
     for (const path of pages) {
       const html = await (await fetch(site + path)).text();
       const title = html.match(/<title>(.*?)<\/title>/)?.[1];
       assert.ok(title && !seen.has(title), `${path} needs its own title`);
       seen.add(title);
+      // Tickets are private, so that page is not in search results.
+      if (path !== "/tickets")
+        assert.equal(new URL(address(html)).pathname, path, `${path} needs its address`);
       const description =
         html.match(/<meta name="description" content="([^"]+)"/)?.[1] ?? "";
       assert.ok(description.length > 40, `${path} needs a description`);

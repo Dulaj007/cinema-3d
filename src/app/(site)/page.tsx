@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { HallViews } from "@/components/hall-views";
 import { Fresh } from "@/components/fresh";
 import { Hero, type Slide } from "@/components/hero";
@@ -11,6 +12,7 @@ import { rightNow } from "@/lib/time";
 
 // Fresh every ten minutes. The browser hides shows that have started in between.
 export const revalidate = 600;
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function Home() {
   const now = rightNow();
