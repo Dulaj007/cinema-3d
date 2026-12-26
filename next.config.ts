@@ -1,16 +1,24 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // cacheComponents / partialPrefetching (enabled by the scaffold) are off on purpose.
-  // See docs/DECISIONS.md: we use route-level ISR (`revalidate`) per the spec.
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
-    },
+  poweredByHeader: false,
+  images: {
+    formats: ["image/avif", "image/webp"],
+    qualities: [60, 75],
+    // Posters and stills only change together with their file name.
+    minimumCacheTTL: 60 * 60 * 24 * 30,
   },
+  turbopack: { rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } } },
+  // Addresses of the first version. There is one hall and there are no offers or accounts.
+  redirects: async () => [
+    { source: "/screens/:path*", destination: "/hall", permanent: true },
+    { source: "/offers/:path*", destination: "/#prices", permanent: true },
+    { source: "/events/:path*", destination: "/", permanent: true },
+    { source: "/account/:path*", destination: "/tickets", permanent: true },
+    { source: "/login", destination: "/tickets", permanent: true },
+    { source: "/contact", destination: "/visit", permanent: true },
+    { source: "/refunds", destination: "/help", permanent: true },
+  ],
 };
 
 export default nextConfig;
