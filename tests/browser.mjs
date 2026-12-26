@@ -231,6 +231,33 @@ describe("the site", { timeout: 600_000 }, () => {
     );
   });
 
+  it("replaces a page that was built days ago", async () => {
+    const context = await browser.newContext(phone);
+    const page = await context.newPage();
+    const orders = [];
+    page.on("request", (request) => {
+      const { rsc, ...headers } = request.headers();
+      if (rsc && !headers["next-router-prefetch"])
+        orders.push(new URL(request.url()).pathname);
+    });
+    // The page is new, but this phone lives three days later.
+    await page.clock.install({ time: Date.now() + 3 * 24 * 60 * 60 * 1000 });
+    await page.goto(`${site}/schedule`);
+    // Seven days were built, and three of them are over.
+    const days = page.getByRole("group", { name: "Day" }).getByRole("button");
+    await days.nth(4).waitFor({ state: "detached" });
+    assert.equal(await days.first().innerText(), "Today");
+    await page.clock.runFor(30_000);
+    await page.waitForTimeout(500);
+    // Three times, and three more if a new version came in between.
+    assert.ok(
+      orders.length >= 3 && orders.length <= 6,
+      `it asked ${orders.length} times`,
+    );
+    assert.ok(orders.every((path) => path === "/schedule"));
+    await context.close();
+  });
+
   it("tells search engines what it is, and hides sample times from them", async () => {
     const seen = new Set();
     for (const path of pages) {
