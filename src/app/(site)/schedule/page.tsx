@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Fresh } from "@/components/fresh";
 import { Heading } from "@/components/sections";
 import { Timetable } from "@/components/timetable";
 import { PREVIEW, cinema } from "@/data/cinema";
@@ -23,6 +24,7 @@ export default function Page() {
   ].map((slug) => filmBySlug(slug) as Film);
   return (
     <div className="wrap pt-10 md:pt-16">
+      <Fresh built={now} />
       <Heading as="h1" title="What time suits you?" />
       <div className="mt-6">
         <Timetable week={week} films={films} now={now} />

@@ -1,4 +1,5 @@
 import { HallViews } from "@/components/hall-views";
+import { Fresh } from "@/components/fresh";
 import { Hero, type Slide } from "@/components/hero";
 import { NowShowing } from "@/components/now-showing";
 import { Coming, GettingHere, Heading, Prices } from "@/components/sections";
@@ -31,6 +32,7 @@ export default function Home() {
 
   return (
     <>
+      <Fresh built={now} />
       <JsonLd data={cinemaFacts()} />
       <Hero slides={slides} now={now} />
 
@@ -52,7 +54,7 @@ export default function Home() {
           more={{ href: "/hall", label: "Look around the hall" }}
         >
           This is the hall of {cinema.short}, measured seat by seat. Before you book you
-          see the screen exactly as you will on the night.
+          see the screen the way you will on the night.
         </Heading>
         <HallViews />
       </section>
