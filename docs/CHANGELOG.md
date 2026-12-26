@@ -4,7 +4,7 @@
 
 - **The facts are real.** One hall in Nawalapitiya with its real address, phone, equipment and prices. The three halls, offers, member card, accounts and events of the first version are gone, because the cinema does not have them. Sources and open questions: [FACTS.md](FACTS.md).
 - **The hall is measured.** Rows, couple boxes and screen come from a photograph of the hall. The first row is 6.6 m from the screen and no longer inside it. How: [HALL.md](HALL.md).
-- **The 3D hall is drawn by 11 KB of own code** and needs no library and no model file. Before: three.js, React Three Fiber, drei and a 2 MB model. It works on phones without an extra tap.
+- **The 3D hall is drawn by 11 KB of own code** and needs no library and no model file. Before: three.js, React Three Fiber, drei and a 2 MB model. It works on phones without an extra tap, and computers without a graphics card keep the photograph.
 - **Booking takes two taps and a name.** Two good seats are chosen from the start, one tap moves the whole group, and the view follows. The ticket has a QR code and stays on the phone, with calendar, sharing and directions.
 - **New design.** Night in the hill country: plum seats, a warm sun behind mist, ticket stubs as buttons, and every film brings its own colour. A bar at the bottom of the phone leads everywhere.
 - **Nine films of the season** with posters, stills and texts of our own.
