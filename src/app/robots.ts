@@ -1,13 +1,9 @@
 import type { MetadataRoute } from "next";
-import { env } from "@/env";
+import { SITE_URL } from "@/data/cinema";
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: {
-      userAgent: "*",
-      allow: "/",
-      disallow: ["/api/", "/dev/", "/admin/", "/book/", "/account/"],
-    },
-    sitemap: `${env.NEXT_PUBLIC_SITE_URL}/sitemap.xml`,
+    rules: { userAgent: "*", allow: "/", disallow: "/book/" },
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

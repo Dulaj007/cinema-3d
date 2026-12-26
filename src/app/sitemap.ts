@@ -1,27 +1,25 @@
 import type { MetadataRoute } from "next";
-import { env } from "@/env";
-import {
-  getFeaturedEvents,
-  getMovies,
-  getOffers,
-  getScreenTypes,
-} from "@/server/queries";
+import { PREVIEW, SITE_URL } from "@/data/cinema";
+import { films, picture } from "@/data/films";
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = env.NEXT_PUBLIC_SITE_URL;
-  const [movies, screens, offers, events] = await Promise.all([
-    getMovies(),
-    getScreenTypes(),
-    getOffers(),
-    getFeaturedEvents(),
-  ]);
+export default function sitemap(): MetadataRoute.Sitemap {
+  const pages = [
+    "",
+    "/movies",
+    "/hall",
+    "/visit",
+    "/help",
+    ...(PREVIEW ? [] : ["/schedule"]),
+  ];
   return [
-    ...["", "/movies", "/schedule", "/screens", "/offers"].map((p) => ({
-      url: `${base}${p}`,
+    ...pages.map((path) => ({
+      url: `${SITE_URL}${path}`,
+      changeFrequency: path === "/hall" ? ("yearly" as const) : ("daily" as const),
     })),
-    ...movies.map((m) => ({ url: `${base}/movies/${m.slug}` })),
-    ...screens.map((s) => ({ url: `${base}/screens/${s.slug}` })),
-    ...offers.map((o) => ({ url: `${base}/offers/${o.slug}` })),
-    ...events.map((e) => ({ url: `${base}/events/${e.slug}` })),
+    ...films.map((film) => ({
+      url: `${SITE_URL}/movies/${film.slug}`,
+      changeFrequency: "daily" as const,
+      images: [`${SITE_URL}${picture(film, "poster")}`],
+    })),
   ];
 }

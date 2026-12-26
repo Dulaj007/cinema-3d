@@ -1,181 +1,390 @@
 @import "tailwindcss";
 
 /*
- * Design tokens. Direction: Apple-like. Pure black, white type, one typeface,
- * per-movie ambient colour (set inline as --accent) instead of a global brand accent.
+ * Colours of the place: the ember of the logo, the plum of the seats, and the dark of a hall
+ * right before the film starts. Every film brings its own --accent.
  */
-:root {
-  --bg: #000000;
-  --bg-elevated: #0a0a0b;
-  --surface: #161617;
-  --surface-2: #1d1d1f;
-  --border: rgba(255, 255, 255, 0.1);
-  --border-strong: rgba(255, 255, 255, 0.2);
-  --text: #f5f5f7;
-  --text-muted: #a1a1a6;
-  --text-subtle: #86868b;
-  --warn: #ff9f0a;
-  --danger: #ff453a;
-  --success: #30d158;
-}
-
 @theme inline {
-  --color-bg: var(--bg);
-  --color-elevated: var(--bg-elevated);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-line: var(--border);
-  --color-line-strong: var(--border-strong);
-  --color-fg: var(--text);
-  --color-muted: var(--text-muted);
-  --color-subtle: var(--text-subtle);
-  --color-warn: var(--warn);
-  --color-danger: var(--danger);
-  --color-success: var(--success);
-  --font-sans:
-    var(--font-inter), -apple-system, "SF Pro Display", ui-sans-serif, system-ui,
-    sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-inter), system-ui, sans-serif;
 }
 
 @theme {
-  --ease-apple: cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-kenburns: kenburns 9s cubic-bezier(0.16, 1, 0.3, 1) both;
-  --animate-float: float 7s ease-in-out infinite;
-
-  @keyframes kenburns {
-    from {
-      transform: scale(1.1);
-    }
-    to {
-      transform: scale(1);
-    }
-  }
-  @keyframes float {
-    0%,
-    100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-14px);
-    }
-  }
-}
-
-@keyframes hero-progress {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-/* Light sweeping across the member card. */
-@keyframes card-sheen {
-  0% {
-    transform: translateX(-160%) skewX(-18deg);
-  }
-  55%,
-  100% {
-    transform: translateX(320%) skewX(-18deg);
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .card-sheen::after {
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 35%;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      rgba(255, 255, 255, 0.16),
-      transparent
-    );
-    animation: card-sheen 5.5s ease-in-out 1s infinite;
-  }
-}
-
-/* First hero slide entrance: a focus pull that needs no JS. No opacity on purpose:
-   text faded in from 0 on the compositor isn't reported as painted (LCP) until the
-   main thread repaints at hydration. Blurred-but-opaque text paints on frame one. */
-@keyframes hero-in {
-  from {
-    transform: translateY(28px);
-    filter: blur(18px);
-  }
+  --color-night: #0c0a0f;
+  --color-panel: #16131b;
+  --color-raised: #211c28;
+  --color-line: #fff0e61c;
+  --color-strong: #fff0e638;
+  --color-text: #f8f2ec;
+  --color-soft: #bdb3bd;
+  --color-faint: #958b98;
+  --color-ember: #ff8f45;
+  --color-glow: #ffcf8a;
+  --color-rose: #ea3a6c;
+  --color-plum: #7c1a49;
+  --color-good: #63d68f;
+  --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @layer base {
-  * {
-    border-color: var(--border);
+  :root {
+    --accent: var(--color-ember);
   }
   html {
-    scroll-behavior: smooth;
-    background: var(--bg);
+    background: var(--color-night);
     color-scheme: dark;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
-    }
+    scroll-padding-top: 6rem;
+    -webkit-text-size-adjust: 100%;
   }
   body {
-    background: var(--bg);
-    color: var(--text);
+    background: var(--color-night);
+    color: var(--color-text);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.02;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button,
+  a,
+  label {
+    touch-action: manipulation;
   }
   :focus-visible {
-    outline: 2px solid #fff;
+    outline: 2px solid var(--color-glow);
     outline-offset: 3px;
-    border-radius: 8px;
   }
   ::selection {
-    background: #fff;
-    color: #000;
+    background: var(--color-ember);
+    color: var(--color-night);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+}
+
+@utility wrap {
+  width: 100%;
+  max-width: 78rem;
+  margin-inline: auto;
+  padding-inline: max(1.125rem, env(safe-area-inset-left));
+  @media (width >= 48rem) {
+    padding-inline: 2rem;
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
   }
 }
 
 @layer components {
-  /* Hero showcase: the timer is the CSS animation itself (pauses with the slideshow). */
-  .hero-progress-fill {
-    transform-origin: left;
-    animation: hero-progress var(--duration, 7s) linear forwards;
-  }
-  [data-paused="true"] .hero-progress-fill {
-    animation-play-state: paused;
-  }
-  /* `backwards` (not `both`): once finished, Motion's inline styles take over so the
-     slide's exit animation still works. */
-  @media (prefers-reduced-motion: no-preference) {
-    .hero-intro > *,
-    .hero-intro-poster {
-      animation: hero-in 1s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-      animation-delay: calc(0.1s + var(--i, 0) * 0.08s);
+  /* The one button that leads to a seat. */
+  .cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.7rem 1.5rem;
+    border-radius: 999px;
+    background: linear-gradient(100deg, #ffb765, var(--color-ember) 45%, #ff6f52);
+    color: #240a02;
+    font-weight: 650;
+    transition:
+      filter 0.25s,
+      scale 0.25s var(--ease-soft);
+    &:hover {
+      filter: brightness(1.08);
     }
-    .hero-intro > :nth-child(2) {
-      --i: 1;
+    &:active {
+      scale: 0.97;
     }
-    .hero-intro > :nth-child(3) {
-      --i: 2;
-    }
-    .hero-intro > :nth-child(4) {
-      --i: 3;
-    }
-    .hero-intro > :nth-child(5) {
-      --i: 4;
-    }
-    .hero-intro > :nth-child(6) {
-      --i: 5;
+    &:disabled {
+      background: var(--color-raised);
+      color: var(--color-faint);
+      filter: none;
     }
   }
-  .hide-scrollbar {
+  .ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.7rem 1.35rem;
+    border-radius: 999px;
+    background: #fff0e617;
+    font-weight: 550;
+    transition: background 0.25s;
+    &:hover {
+      background: #fff0e62b;
+    }
+  }
+
+  /* A show time looks like the stub of a ticket, with a notch on both sides. */
+  .stub {
+    --cut: 5px;
+    position: relative;
+    isolation: isolate;
+    display: inline-grid;
+    align-content: center;
+    min-height: 3.25rem;
+    min-width: 6.25rem;
+    padding: 0.4rem 1rem;
+    line-height: 1.25;
+    white-space: nowrap;
+    transition: scale 0.2s var(--ease-soft);
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: 0.6rem;
+      background: color-mix(in oklab, var(--accent) 27%, var(--color-panel));
+      mask:
+        radial-gradient(circle at 0 50%, #0000 var(--cut), #000 calc(var(--cut) + 0.5px))
+          0 0 / 51% 100% no-repeat,
+        radial-gradient(
+            circle at 100% 50%,
+            #0000 var(--cut),
+            #000 calc(var(--cut) + 0.5px)
+          )
+          100% 0 / 51% 100% no-repeat;
+      transition: background 0.2s;
+    }
+    &:is(a, button):hover::before,
+    &:focus-visible::before {
+      background: color-mix(in oklab, var(--accent) 48%, var(--color-panel));
+    }
+    &:is(a, button):active {
+      scale: 0.96;
+    }
+  }
+
+  .stub-main {
+    color: #240a02;
+    &::before,
+    &:is(a, button):hover::before,
+    &:focus-visible::before {
+      background: linear-gradient(100deg, #ffb765, var(--color-ember) 45%, #ff6f52);
+    }
+  }
+
+  /* Mist that drifts over the lower edge of a picture. */
+  .mist {
+    position: absolute;
+    inset-inline: 0;
+    pointer-events: none;
+    overflow: hidden;
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 300%;
+      background: url("/mist.webp") repeat-x 0 100% / 60rem 100%;
+      opacity: 0.55;
+    }
+    &::after {
+      background-size: 95rem 130%;
+      opacity: 0.4;
+    }
+  }
+
+  .rail {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    margin-inline: -1.125rem;
+    padding-inline: 1.125rem;
+    scroll-padding-inline: 1.125rem;
     scrollbar-width: none;
+    &::-webkit-scrollbar {
+      display: none;
+    }
+    & > * {
+      scroll-snap-align: start;
+      flex: none;
+    }
   }
-  .hide-scrollbar::-webkit-scrollbar {
-    display: none;
+}
+
+/* Movement is only for people who like movement. */
+@media (prefers-reduced-motion: no-preference) {
+  .mist::before {
+    animation: drift 70s linear infinite;
+  }
+  .mist::after {
+    animation: drift 110s linear infinite reverse;
+    --width: 95rem;
+  }
+  .hero-text > * {
+    animation: rise 0.9s var(--ease-soft) backwards;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+  .hero-poster {
+    animation: rise 1s var(--ease-soft) backwards;
+  }
+  .hero-image {
+    animation: settle 8s var(--ease-soft) both;
+  }
+  .train {
+    animation: ride 75s linear infinite;
+  }
+  .pop {
+    animation: pop 0.35s var(--ease-soft);
+  }
+  .hint {
+    animation: pop 0.35s 5s var(--ease-soft) reverse forwards;
+  }
+}
+@keyframes drift {
+  to {
+    transform: translateX(calc(-1 * var(--width, 60rem)));
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(1.5rem);
+    filter: blur(10px);
+  }
+}
+@keyframes settle {
+  from {
+    scale: 1.07;
+  }
+}
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes ride {
+  from {
+    transform: translateX(-160px);
+  }
+  to {
+    transform: translateX(1600px);
+  }
+}
+@keyframes pop {
+  from {
+    transform: translateY(0.75rem);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Seats on the map. All sizes follow the width of the map, so they fit phones and screens. */
+@layer components {
+  .seat-map {
+    container-type: inline-size;
+  }
+  .seat,
+  .seat-sample {
+    background: #8c2a5c;
+    border-bottom: 0.18em solid #c93c55;
+    transition:
+      background 0.2s,
+      scale 0.2s var(--ease-soft);
+    &[data-box] {
+      background: #a8456b;
+      border-color: #ff9d86;
+    }
+    &[data-state="taken"] {
+      background: #2a2531;
+      border-color: #2a2531;
+      color: transparent;
+      cursor: not-allowed;
+    }
+    &[data-state="yours"] {
+      background: var(--color-glow);
+      border-color: var(--color-ember);
+      color: #2a0d02;
+      scale: 1.12;
+    }
+  }
+  .seat {
+    position: absolute;
+    display: grid;
+    place-content: center;
+    width: 3.55cqw;
+    height: 4.5cqw;
+    border-radius: 1cqw 1cqw 0.7cqw 0.7cqw;
+    border-bottom-width: 0.8cqw;
+    translate: -50% -50%;
+    font-size: 1.75cqw;
+    font-weight: 600;
+    line-height: 1;
+    color: #ffffffd9;
+    &:focus-visible {
+      z-index: 1;
+      outline-offset: 1px;
+    }
+    &[data-box="left"] {
+      border-radius: 1.3cqw 0 0 1.3cqw;
+      width: 4.32cqw;
+    }
+    &[data-box="right"] {
+      border-radius: 0 1.3cqw 1.3cqw 0;
+      width: 4.32cqw;
+    }
+    &[data-box][data-state="yours"] {
+      scale: 1;
+    }
+    /* Numbers would be smaller than five pixels here. The names of your seats are below. */
+    @container (width < 34rem) {
+      font-size: 0;
+    }
+  }
+  .seat-row {
+    position: absolute;
+    translate: -50% -50%;
+    font-size: max(2.2cqw, 10px);
+    font-weight: 600;
+    color: var(--color-faint);
+  }
+  .seat-sample {
+    width: 0.95rem;
+    height: 1.05rem;
+    border-radius: 0.28rem 0.28rem 0.2rem 0.2rem;
+    border-bottom-width: 0.2rem;
+  }
+}
+
+/* A paper ticket, with notches where it is torn off. */
+@layer components {
+  .ticket {
+    color: #1d1420;
+    background: #f6eee4;
+    border-radius: 1.5rem;
+    --y: calc(100% - 8.3rem);
+    mask:
+      radial-gradient(circle at 0 var(--y), #0000 0.65rem, #000 calc(0.65rem + 0.5px)) 0
+        0 / 51% 100% no-repeat,
+      radial-gradient(circle at 100% var(--y), #0000 0.65rem, #000 calc(0.65rem + 0.5px))
+        100% 0 / 51% 100% no-repeat;
   }
 }

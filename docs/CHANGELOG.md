@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0: one real hall, made for phones
+
+- **The facts are real.** One hall in Nawalapitiya with its real address, phone, equipment and prices. The three halls, offers, member card, accounts and events of the first version are gone, because the cinema does not have them. Sources and open questions: [FACTS.md](FACTS.md).
+- **The hall is measured.** Rows, couple boxes and screen come from a photograph of the hall. The first row is 6.6 m from the screen and no longer inside it. How: [HALL.md](HALL.md).
+- **The 3D hall is drawn by 11 KB of own code** and needs no library and no model file. Before: three.js, React Three Fiber, drei and a 2 MB model. It works on phones without an extra tap, and computers without a graphics card keep the photograph.
+- **Booking takes two taps and a name.** Two good seats are chosen from the start, one tap moves the whole group, and the view follows. The ticket has a QR code and stays on the phone, with calendar, sharing and directions.
+- **New design.** Night in the hill country: plum seats, a warm sun behind mist, ticket stubs as buttons, and every film brings its own colour. A bar at the bottom of the phone leads everywhere.
+- **Nine films of the season** with posters, stills and texts of our own.
+- **Times are never from yesterday.** Pages are prepared, and a page that got old, on the server or in an open tab, is replaced by itself.
+- **Search engines** get the facts of the cinema and the films, a preview picture for every film, a manifest and icons. Sample times are kept out of search results.
+- **Checks.** 44 unit tests, 9 tests that use the site in Chrome, and a pipeline that runs them for every change.
+- Lighthouse for phones, production build: home page 97 for speed and 100 for accessibility, best practices and SEO.
+
 ## Seat booking, halls C1–C3, new brand (v3)
 
 - **Seat picking**: `/book/[showtimeId]`.

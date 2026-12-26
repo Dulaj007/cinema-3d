@@ -1,19 +1,26 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { buttonClasses } from "@/components/ui/button";
+import { Logo } from "@/components/logo";
+
+export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
-    <main className="grid flex-1 place-items-center px-4 py-32 text-center">
-      <div>
-        <p className="text-muted text-xs tracking-[0.3em] uppercase">Error 404</p>
-        <h1 className="mt-4 text-[56px] leading-none font-semibold tracking-[-0.05em] md:text-[88px]">
-          Scene not found
-        </h1>
-        <p className="text-muted mt-4">
-          The page you are looking for has left the theater.
-        </p>
-        <Link href="/" className={buttonClasses("primary", "md", "mt-8")}>
-          Back to home
+    <main
+      id="main"
+      className="wrap grid flex-1 place-content-center justify-items-center gap-6 py-20 text-center"
+    >
+      <Logo id="lost" large />
+      <h1 className="text-5xl font-extrabold md:text-7xl">Lost in the mist.</h1>
+      <p className="text-soft max-w-md text-lg">
+        This page does not exist, or the show is no longer on the programme.
+      </p>
+      <div className="flex flex-wrap justify-center gap-2.5">
+        <Link href="/schedule" className="cta">
+          See the times
+        </Link>
+        <Link href="/" className="ghost">
+          Home
         </Link>
       </div>
     </main>
