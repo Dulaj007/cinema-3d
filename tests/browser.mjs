@@ -5,8 +5,9 @@ import { spawn } from "node:child_process";
 import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import sharp from "sharp";
 
-const port = 4173;
+const port = Number(process.env.PORT ?? 4173);
 const site = `http://localhost:${port}`;
 // The machines of the pipeline have no graphics card.
 const graphics = process.env.CI
@@ -64,8 +65,18 @@ after(async () => {
 });
 
 /** Opens a page and collects everything that goes wrong on the way. */
-async function visit(path, { from = browser, ...options } = {}) {
+async function visit(path, { from = browser, slowly, ...options } = {}) {
   const context = await from.newContext({ ...phone, ...options });
+  // Without a graphics card the site keeps the photograph. One test wants the 3D hall nevertheless.
+  if (slowly)
+    await context.addInitScript(() => {
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, options) {
+        return get.call(this, type, { ...options, failIfMajorPerformanceCaveat: false });
+      };
+      // The hall waits for this one to find out how fast it is.
+      WebGL2RenderingContext.prototype.readPixels = () => {};
+    });
   const page = await context.newPage();
   page.setDefaultTimeout(30_000);
   const problems = [];
@@ -95,8 +106,9 @@ async function tomorrow() {
   return address;
 }
 
-const live = (page) =>
-  page.getByText("Drag to look around").waitFor({ state: "attached", timeout: 60_000 });
+/** The hall is there: in 3D, or as a photograph where 3D is not possible. */
+const hall = (page, state = ':not([data-hall="photo"])') =>
+  page.locator(`[data-hall]${state}`).waitFor({ timeout: 60_000 });
 const yours = (page) =>
   page
     .locator('[data-seat][data-state="yours"]')
@@ -111,7 +123,7 @@ describe("the site", { timeout: 600_000 }, () => {
       const { page, problems, close } = await visit("/", options);
       await page.getByRole("button", { name: "Tomorrow" }).first().click();
       await page.locator('main li a[href^="/book/"]').first().click();
-      await live(page);
+      await hall(page);
       assert.equal(
         (await yours(page)).length,
         2,
@@ -157,7 +169,7 @@ describe("the site", { timeout: 600_000 }, () => {
 
       // These seats are gone now, also after coming back.
       await page.goto(start);
-      await live(page);
+      await hall(page);
       for (const id of seats)
         await page.locator(`[data-seat="${id}"][data-state="taken"]`).waitFor();
       await page.goto(`${site}/tickets`);
@@ -168,19 +180,41 @@ describe("the site", { timeout: 600_000 }, () => {
       await close();
     });
 
-  it("can be used with the keyboard", async () => {
-    const { page, close } = await visit(await tomorrow(), computer);
-    await live(page);
+  it("draws the hall and can be used with the keyboard", async () => {
+    const { page, problems, close } = await visit(await tomorrow(), {
+      ...computer,
+      viewport: { width: 900, height: 600 },
+      slowly: true,
+    });
+    await hall(page, '[data-hall="live"]');
+    await page.waitForTimeout(800);
+    const view = page.getByRole("img", { name: /View of the screen/ });
+    const look = async () =>
+      sharp(await view.screenshot())
+        .resize(60, 12, { fit: "fill" })
+        .removeAlpha()
+        .raw()
+        .toBuffer();
+    const straight = await look();
+    assert.ok(Math.max(...straight) > 60, "the film lights the hall");
     const [first] = await yours(page);
     await page.locator('[data-seat][tabindex="0"]').focus();
     await page.keyboard.press("ArrowDown");
     const below = await page.evaluate(() => document.activeElement.dataset.seat);
     assert.ok(below && below[0] < first[0], "the next row is one letter earlier");
-    await page.getByRole("img", { name: /View of the screen/ }).focus();
-    for (const key of ["ArrowLeft", "ArrowUp"]) await page.keyboard.press(key);
+    await view.focus();
+    for (const key of ["ArrowLeft", "ArrowLeft", "ArrowLeft", "ArrowUp"])
+      await page.keyboard.press(key);
+    await page.waitForTimeout(800);
+    const turned = await look();
+    assert.ok(
+      straight.some((value, i) => Math.abs(value - turned[i]) > 40),
+      "the head turns",
+    );
     await page.getByRole("button", { name: "Large view" }).click();
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Large view" }).waitFor();
+    assert.deepEqual(problems, []);
     await close();
   });
 
@@ -190,9 +224,7 @@ describe("the site", { timeout: 600_000 }, () => {
       args: ["--disable-gpu", "--disable-3d-apis"],
     });
     const { page, close } = await visit(await tomorrow(), { from: flat });
-    await page.locator("canvas").waitFor({ state: "attached" });
-    await page.waitForTimeout(2500);
-    assert.equal(await page.getByText("Drag to look around").count(), 0);
+    await hall(page, '[data-hall="flat"]');
     assert.equal(
       await page
         .locator('img[src*="seat.webp"]')
