@@ -2,6 +2,7 @@ import { ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { Fresh } from "@/components/fresh";
 import { FilmTimes, Remember } from "@/components/timetable";
 import { PREVIEW, PRICES, SITE_URL, cinema } from "@/data/cinema";
 import { filmBySlug, films, picture, type Film } from "@/data/films";
@@ -94,6 +95,7 @@ export default async function Page(props: Props) {
   ];
   return (
     <div style={{ "--accent": film.accent } as React.CSSProperties}>
+      <Fresh built={now} />
       <JsonLd data={facts(film, shows)} />
       <div className="relative -mt-[4.25rem] h-[46svh] max-h-[34rem] min-h-72 overflow-hidden md:h-[68svh] md:max-h-[42rem]">
         <Image

@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Prepared pages contain show times. After a day without visitors they are built again first.
+  expireTime: 60 * 60 * 24,
   images: {
     formats: ["image/avif", "image/webp"],
     qualities: [60, 75],

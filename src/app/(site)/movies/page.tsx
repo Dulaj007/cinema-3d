@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { Fresh } from "@/components/fresh";
 import { NowShowing } from "@/components/now-showing";
 import { Heading } from "@/components/sections";
 import { cinema } from "@/data/cinema";
@@ -25,6 +26,7 @@ export default function Page() {
     .sort((a, b) => b.release.localeCompare(a.release));
   return (
     <div className="wrap pt-10 md:pt-16">
+      <Fresh built={now} />
       <Heading as="h1" title="On now" />
       <div className="mt-6">
         <NowShowing week={week} films={films} now={now} />
