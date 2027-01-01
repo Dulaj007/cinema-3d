@@ -23,6 +23,12 @@ function measure({ rows, room }: Layout) {
   };
 }
 
+/** Width of the map divided by its height. */
+export function shapeOf(layout: Layout) {
+  const { width, height } = measure(layout);
+  return width / height;
+}
+
 const words = { free: "free", taken: "taken", yours: "yours" } as const;
 type State = keyof typeof words;
 
@@ -156,6 +162,7 @@ export function SeatMap({ layout, taken, chosen, onTap }: Props) {
               aspectRatio: `${width} / ${height}`,
               // One metre of the hall, for the size of the seats.
               "--m": `${100 / width}cqw`,
+              "--box": layout.plan.model === "measured" ? 0.581 : 0.5,
             } as React.CSSProperties
           }
         >
@@ -222,20 +229,22 @@ export function SeatMap({ layout, taken, chosen, onTap }: Props) {
   );
 }
 
-export function Legend() {
+export function Legend({ boxes }: { boxes: boolean }) {
   return (
     <ul className="text-soft flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-[13px]">
-      {(["free", "yours", "taken", "box"] as const).map((state) => (
-        <li key={state} className="flex items-center gap-2">
-          <span
-            aria-hidden
-            className="seat-sample"
-            data-state={state === "box" ? "free" : state}
-            data-box={state === "box" ? "" : undefined}
-          />
-          {{ free: "Free", yours: "Yours", taken: "Taken", box: "Couple box" }[state]}
-        </li>
-      ))}
+      {(["free", "yours", "taken", ...(boxes ? (["box"] as const) : [])] as const).map(
+        (state) => (
+          <li key={state} className="flex items-center gap-2">
+            <span
+              aria-hidden
+              className="seat-sample"
+              data-state={state === "box" ? "free" : state}
+              data-box={state === "box" ? "" : undefined}
+            />
+            {{ free: "Free", yours: "Yours", taken: "Taken", box: "Couple box" }[state]}
+          </li>
+        ),
+      )}
     </ul>
   );
 }

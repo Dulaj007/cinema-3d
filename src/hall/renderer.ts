@@ -240,6 +240,7 @@ export async function createHall(
     image.decoding = "async";
     image.onload = () => {
       if (!alive) return;
+      const source = cut(image, screen.width / screen.height);
       gl!.bindTexture(gl!.TEXTURE_2D, picture);
       gl!.pixelStorei(gl!.UNPACK_FLIP_Y_WEBGL, true);
       gl!.texImage2D(
@@ -248,7 +249,7 @@ export async function createHall(
         gl!.SRGB8_ALPHA8,
         gl!.RGBA,
         gl!.UNSIGNED_BYTE,
-        image,
+        source,
       );
       gl!.pixelStorei(gl!.UNPACK_FLIP_Y_WEBGL, false);
       gl!.generateMipmap(gl!.TEXTURE_2D);
@@ -359,6 +360,19 @@ export function random(text: string): number {
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
   h = Math.imul(h ^ (h >>> 15), 2246822507);
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+}
+
+/** The middle of a picture, in the shape of a screen. */
+function cut(image: HTMLImageElement, shape: number): TexImageSource {
+  const { naturalWidth: w, naturalHeight: h } = image;
+  if (Math.abs(w / h / shape - 1) < 0.02) return image;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(Math.min(w, h * shape));
+  canvas.height = Math.round(Math.min(h, w / shape));
+  canvas
+    .getContext("2d")
+    ?.drawImage(image, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+  return canvas;
 }
 
 /** Dark pictures light the hall more than they would, or there would be nothing to see. */

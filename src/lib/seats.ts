@@ -75,8 +75,11 @@ export function together(
   taken: ReadonlySet<string>,
   layout: Layout,
 ): Seat[] {
-  const rows = stretchesOf(layout).filter(({ places }) => places[0].length === 1);
-  for (let count = people(party); count > 0; count--) {
+  const all = stretchesOf(layout);
+  const single = all.filter(({ places }) => places[0].length === 1);
+  // A lounge has nothing but couple boxes.
+  const rows = single.length ? single : all;
+  for (let count = size(party, single.length ? "seat" : "box"); count > 0; count--) {
     const seats = best(
       count,
       taken,
@@ -175,20 +178,28 @@ export function bill(
   return { lines, total: lines.reduce((sum, line) => sum + line.amount, 0) };
 }
 
+/** "F12" in two parts. Large halls have rows like "AB". */
+const split = (id: string) => {
+  const [, row, number] = id.match(/^(\D+)(\d+)$/) ?? [id, id, "0"];
+  return { id, row, number: Number(number) };
+};
+
 /** "F11 to F14", or "F11, F12 and G3". */
 export function seatNames(chosen: readonly { id: string }[]): string {
-  const ids = chosen
-    .map((seat) => seat.id)
+  const seats = chosen
+    .map(({ id }) => split(id))
     .sort(
       (a, b) =>
-        a.charCodeAt(0) - b.charCodeAt(0) || Number(a.slice(1)) - Number(b.slice(1)),
+        a.row.length - b.row.length || a.row.localeCompare(b.row) || a.number - b.number,
     );
-  if (ids.length > 2) {
-    const numbers = ids.map((id) => Number(id.slice(1)));
-    const oneRow = ids.every((id) => id[0] === ids[0][0]);
-    if (oneRow && numbers[numbers.length - 1] - numbers[0] === ids.length - 1)
-      return `${ids[0][0]}${numbers[0]} to ${ids[0][0]}${numbers[numbers.length - 1]}`;
-  }
+  const [first, last] = [seats[0], seats[seats.length - 1]];
+  if (
+    seats.length > 2 &&
+    seats.every(({ row }) => row === first.row) &&
+    last.number - first.number === seats.length - 1
+  )
+    return `${first.id} to ${last.id}`;
+  const ids = seats.map(({ id }) => id);
   return ids.length < 2
     ? ids.join("")
     : `${ids.slice(0, -1).join(", ")} and ${ids[ids.length - 1]}`;

@@ -190,7 +190,8 @@ export function build(plan: BuiltPlan): {
           side: k % 2 ? ("right" as const) : ("left" as const),
           box: `${row.name}${Math.min(number, other)}-${Math.max(number, other)}`,
         }),
-        x: round(left + cell * CELL),
+        // Two people in a box sit closer together than people in different boxes.
+        x: round(left + cell * CELL + (box ? (k % 2 ? -0.03 : 0.03) : 0)),
         y: round(y),
         z: round(z),
       });

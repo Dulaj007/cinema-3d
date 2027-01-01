@@ -380,9 +380,11 @@ function sofa(b: Builder, x: number, floor: number, seat: number, half: number) 
 
 /** The couple boxes of a built hall, by the middle of every box. */
 const boxesOf = (seats: readonly Seat[]) =>
-  seats
-    .filter((seat, i) => seat.box && seats[i + 1]?.box === seat.box)
-    .map((seat) => ({ ...seat, x: seat.x + CELL / 2 }));
+  seats.flatMap((seat, i) =>
+    seat.box && seats[i + 1]?.box === seat.box
+      ? { ...seat, x: (seat.x + seats[i + 1].x) / 2 }
+      : [],
+  );
 
 function buildBoxes(b: Builder, seats: readonly Seat[], { steps }: Room) {
   const boxes = boxesOf(seats);

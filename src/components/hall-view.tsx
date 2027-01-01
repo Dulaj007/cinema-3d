@@ -20,6 +20,32 @@ interface Props {
 }
 
 /**
+ * What somebody sees from a seat, without 3D: a dark hall, and the picture as large as it is in
+ * that place.
+ */
+function Flat({ film, layout, seat }: Pick<Props, "film" | "layout" | "seat">) {
+  const { width, height, curve } = layout.screen;
+  const share = width / (seat.z - 0.3 + curve) / (2 * Math.tan((42 * Math.PI) / 180));
+  return (
+    <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(#241c29,var(--color-night)_75%)]">
+      <div
+        className="relative mb-[4%] overflow-hidden rounded-[2px] shadow-[0_0_5rem_-1rem_var(--accent)]"
+        style={{ width: `${Math.min(96, share * 100)}%`, aspectRatio: width / height }}
+      >
+        <Image
+          src={picture(film, "screen")}
+          alt=""
+          fill
+          sizes="100vw"
+          quality={60}
+          className="object-cover"
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
  * The hall, seen from a seat. A photograph of the 3D scene is there at once; the scene itself
  * loads when the page has nothing more important to do, and takes over without a jump.
  */
@@ -107,15 +133,24 @@ export function HallView({
       data-hall={state}
       className={`bg-night isolate overflow-hidden ${big ? "fixed inset-0 z-[60]" : `relative ${className}`}`}
     >
-      <Image
-        src={picture(film, "seat")}
-        alt=""
-        fill
-        sizes="(max-width: 1023px) 100vw, 60vw"
-        quality={60}
-        loading="eager"
-        className={`object-cover transition-opacity duration-500 ${state === "live" ? "opacity-0" : ""}`}
-      />
+      <div
+        className={`absolute inset-0 transition-opacity duration-500 ${state === "live" ? "opacity-0" : ""}`}
+      >
+        {layout.plan.model === "measured" && film.seat ? (
+          // Drawn in this very hall, see tools/stills.mjs.
+          <Image
+            src={picture(film, "seat")}
+            alt=""
+            fill
+            sizes="(max-width: 1023px) 100vw, 60vw"
+            quality={60}
+            loading="eager"
+            className="object-cover"
+          />
+        ) : (
+          <Flat film={film} layout={layout} seat={seat} />
+        )}
+      </div>
       <div
         role="img"
         aria-label={`View of the screen from seat ${seat.id}. Drag or use the arrow keys to look around.`}
