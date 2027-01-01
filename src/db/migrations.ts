@@ -111,4 +111,12 @@ export const migrations: readonly string[] = [
     what text not null
   );
   `,
+  `
+  create table media (
+    id text primary key,
+    type text not null,
+    data bytea not null,
+    created timestamptz not null default now()
+  );
+  `,
 ];
