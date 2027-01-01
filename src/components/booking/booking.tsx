@@ -64,7 +64,7 @@ export function Booking({
   const router = useRouter();
   const now = useNow(server);
   const tickets = useTickets();
-  const { sample, cinemas } = useSite();
+  const { cinemas } = useSite();
   const cinema = cinemas.find(({ id }) => id === show.cinema) ?? cinemas[0];
   const layout = layoutOf(hall.plan);
   const taken = useMemo(() => {
