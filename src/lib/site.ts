@@ -29,6 +29,8 @@ export interface Site {
     nowText: string;
     hallTitle: string;
     hallText: string;
+    foodTitle: string;
+    foodText: string;
     soonTitle: string;
     soonText: string;
     visitTitle: string;
@@ -80,6 +82,8 @@ export const DEFAULTS: Site = {
     hallTitle: "See your seat first.",
     hallText:
       "Every hall is here in its real size. Before you book you see the screen the way you will on the night.",
+    foodTitle: "Get the popcorn.",
+    foodText: "Order it with your seats and pick it up at the counter.",
     soonTitle: "Save the date.",
     soonText: "",
     visitTitle: "Find us.",
@@ -98,6 +102,9 @@ On the phone that you booked with, under “My tickets”. Show the code at the 
 Do I need an account?
 No. If you sign in with Google, your tickets and saved films are on all your phones.
 
+Where do I get my popcorn?
+At the counter, before the film. Show the same code as at the entrance.
+
 Can I change or cancel?
 Please call the cinema. We need the code of your ticket.
 
@@ -106,7 +113,7 @@ Please call the cinema before you come and ask about the way up.`,
     privacy: `This site has no advertising, and no other company counts what you do here.
 
 ## Your tickets
-When you book, we keep the film, the seats, the price, your name, your phone number and your email address, so that the cinema can find your ticket and reach you when something changes. After two years only the seats and the price are left. A copy of the ticket is saved on your phone, and you can remove it there under “My tickets”.
+When you book, we keep the film, the seats, the food, the price, your name, your phone number and your email address, so that the cinema can find your ticket and reach you when something changes. After two years only the seats, the food and the price are left. A copy of the ticket is saved on your phone, and you can remove it there under “My tickets”.
 
 ## Your profile
 You only need one if you want to. When you sign in with Google, they tell us your name, your email address and the address of your picture, and nothing else. We keep these with your tickets and the films that you save, so that they are on all your phones. You can delete your profile at any time at the bottom of its page. Without signing in, all of that stays on your phone.
@@ -167,5 +174,6 @@ export const questions = (text: string): { question: string; answer: string }[] 
 export const tel = (phone: string) =>
   `tel:${phone.replace(/[^\d+]/g, "").replace(/^0(?=\d{9}$)/, "+94")}`;
 
+/** "Rs. 1,600". What is taken off has a minus in front. */
 export const rupees = (amount: number) =>
-  `Rs. ${String(amount).replace(/\B(?=(\d{3})+$)/g, ",")}`;
+  `${amount < 0 ? "\u2212" : ""}Rs. ${String(Math.abs(amount)).replace(/\B(?=(\d{3})+$)/g, ",")}`;

@@ -3,7 +3,9 @@ import type {
   CinemaRow,
   FilmRow,
   films as filmTable,
+  foods as foodTable,
   halls as hallTable,
+  offers as offerTable,
 } from "../db/schema";
 
 /**
@@ -253,3 +255,64 @@ export const sampleFilms: (typeof filmTable.$inferInsert)[] = films.map((film) =
     sample: true,
   };
 });
+
+/** Food and prices that are made up. The pictures are our own, see art/food.py. */
+export const sampleFoods: (typeof foodTable.$inferInsert)[] = (
+  [
+    ["popcorn", "Salted popcorn", "Large, with butter.", "Popcorn", 650],
+    ["caramel", "Caramel popcorn", "Large, sweet and crunchy.", "Popcorn", 750],
+    ["cola", "Cola", "Half a litre, with ice.", "Drinks", 350],
+    ["iced-tea", "Ceylon iced tea", "Brewed here, with lemon.", "Drinks", 400],
+    ["rolls", "Chinese rolls", "Three, with chilli sauce.", "Snacks", 480],
+    ["nachos", "Nachos", "With warm cheese.", "Snacks", 700],
+    ["combo", "Popcorn for two", "One large popcorn, two colas.", "Together", 1200],
+  ] as const
+).map(([id, name, text, kind, price], sort) => ({
+  id,
+  name,
+  text,
+  kind,
+  price,
+  sort,
+  picture: `/food/${id}.webp`,
+  sample: true,
+}));
+
+export const sampleOffers: (typeof offerTable.$inferInsert)[] = [
+  {
+    id: "cheap-tuesday",
+    sort: 0,
+    sample: true,
+    title: "Cheap Tuesday",
+    text: "Every film, every seat, a fifth off.",
+    picture: "/food/offer-tickets.webp",
+    cut: "percent",
+    value: 20,
+    target: "tickets",
+    weekdays: [2],
+  },
+  {
+    id: "all-together",
+    sort: 1,
+    sample: true,
+    title: "All together",
+    text: "Come with four or more, and the popcorn costs less.",
+    picture: "/food/offer-family.webp",
+    cut: "amount",
+    value: 500,
+    target: "food",
+    least: 4,
+  },
+  {
+    id: "hello",
+    sort: 2,
+    sample: true,
+    title: "Say hello",
+    text: "Type the code when you book. It counts for tickets and food.",
+    picture: "/food/offer-late.webp",
+    code: "HELLO10",
+    cut: "percent",
+    value: 10,
+    target: "all",
+  },
+];

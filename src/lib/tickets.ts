@@ -24,6 +24,10 @@ export interface Ticket {
   seats: string[];
   party: Party;
   total: number;
+  /** "2 Salted popcorn, 1 Cola". */
+  food?: string;
+  /** They have it already. */
+  served?: boolean;
   name: string;
   sample: boolean;
   /** Address of the order on the server. Missing on samples, which are only on this phone. */

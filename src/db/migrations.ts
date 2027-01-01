@@ -178,4 +178,40 @@ export const migrations: readonly string[] = [
   alter table orders add column person text references people(id) on delete set null;
   create index orders_person on orders (person);
   `,
+  `
+  create table foods (
+    id text primary key,
+    name text not null,
+    text text not null default '',
+    kind text not null default '',
+    price integer not null,
+    picture text not null default '',
+    cinemas text[] not null default '{}',
+    sort integer not null default 0,
+    active boolean not null default true,
+    sample boolean not null default false
+  );
+  create table offers (
+    id text primary key,
+    title text not null,
+    text text not null default '',
+    picture text not null default '',
+    code text not null default '',
+    cut text not null default 'none',
+    value integer not null default 0,
+    target text not null default 'tickets',
+    cinemas text[] not null default '{}',
+    first text not null default '',
+    last text not null default '',
+    weekdays integer[] not null default '{}',
+    least integer not null default 1,
+    most integer not null default 0,
+    sort integer not null default 0,
+    state text not null default 'open',
+    sample boolean not null default false
+  );
+  create unique index offers_code on offers (code) where code <> '';
+  alter table orders add column offer text not null default '';
+  alter table orders add column served timestamptz;
+  `,
 ];

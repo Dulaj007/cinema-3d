@@ -9,12 +9,14 @@ import {
   isNotNull,
   isNull,
   lt,
+  or,
   sql,
   sum,
 } from "drizzle-orm";
 import { db } from "@/db";
 import { cinemas, films, halls, orderSeats, orders, shows } from "@/db/schema";
 import { layoutOf } from "@/hall/layout";
+import { foodNames } from "@/lib/extras";
 import { codeIn } from "@/lib/orders";
 import { seatNames } from "@/lib/seats";
 import { addDays, dayAt, moment, rightNow } from "@/lib/time";
@@ -45,6 +47,8 @@ export interface Checked {
   seats?: string;
   people?: number;
   name?: string;
+  /** What they can pick up at the counter. */
+  food?: string;
   /** Rupees that are still to pay. */
   due?: number;
   /** When somebody came in with it. */
@@ -62,6 +66,7 @@ const about = (full: FullOrder): Omit<Checked, "result"> => {
     seats: seatNames(order.seats.map((id) => ({ id }))),
     people: order.party.adults + order.party.children,
     name: order.name,
+    food: (!order.served && foodNames(order.lines)) || undefined,
     used: order.used?.getTime(),
     test: order.test,
     ...(order.status === "booked" && { due: order.total }),
@@ -182,6 +187,49 @@ async function insideCounts(cinema: string) {
     .groupBy(orders.show);
   return new Map(rows.map(({ show, n }) => [show, n]));
 }
+
+/**
+ * Food that people have ordered for the films of a day, the next film on top. Reserved orders are
+ * in it too, because they are paid at the same counter.
+ */
+export async function foodOf(cinema: string, day: string) {
+  const { sample } = (await getSite()).state;
+  const rows = await (
+    await db()
+  )
+    .select({ order: orders, starts: shows.starts, film: films.title, hall: halls.name })
+    .from(orders)
+    .innerJoin(shows, eq(orders.show, shows.id))
+    .innerJoin(halls, eq(shows.hall, halls.id))
+    .innerJoin(films, eq(shows.film, films.slug))
+    .where(
+      and(
+        eq(halls.cinema, cinema),
+        gte(shows.starts, new Date(moment(day, "00:00"))),
+        lt(shows.starts, new Date(moment(addDays(day, 1), "00:00"))),
+        sql`${orders.lines} @> '[{"kind":"food"}]'::jsonb`,
+        // A test only matters as long as everything is a test.
+        eq(orders.test, sample),
+        or(
+          eq(orders.status, "paid"),
+          and(eq(orders.status, "booked"), gt(orders.until, new Date())),
+        ),
+      ),
+    )
+    .orderBy(asc(shows.starts), asc(orders.created));
+  return rows.map(({ order, starts, film, hall }) => ({
+    code: order.id,
+    name: order.name,
+    food: order.lines.filter(({ kind }) => kind === "food"),
+    film,
+    hall,
+    starts: starts.getTime(),
+    due: order.status === "booked" ? order.total : 0,
+    inside: Boolean(order.used),
+    served: order.served?.getTime(),
+  }));
+}
+export type FoodOrder = Awaited<ReturnType<typeof foodOf>>[number];
 
 /** Cinemas that the door and the till can choose. */
 export const openCinemas = async () =>
