@@ -40,6 +40,14 @@ export interface Site {
     privacy: string;
     terms: string;
   };
+  sales: {
+    /** Visitors may reserve seats on the site and pay when they come. */
+    counter: boolean;
+    /** Reserved seats that nobody has paid are free again so many minutes before the film. */
+    release: number;
+    /** Stands below the button, for example how to get money back. */
+    rules: string;
+  };
   state: {
     /** Times and sold seats are made up, and every page says so. */
     sample: boolean;
@@ -95,7 +103,10 @@ Please call the cinema before you come and ask about the way up.`,
     privacy: `This site has no advertising, and no other company counts what you do here.
 
 ## Your tickets
-A ticket is saved on your phone: the film, the time, your seats and the name you typed. You can remove it at any time under “My tickets”.
+When you book, we keep the film, the seats, the price, your name, your phone number and your email address, so that the cinema can find your ticket and reach you when something changes. After two years only the seats and the price are left. A copy of the ticket is saved on your phone, and you can remove it there under “My tickets”.
+
+## Payments
+Cards and wallets are handled by PayHere. Your card number goes straight to them, and we never see it. They tell us whether the payment has worked.
 
 ## The server
 Like every website, the server that sends you these pages sees your internet address for a short time.
@@ -107,6 +118,11 @@ The model follows the real hall as closely as its plan allows. Colours, light an
 
 ## Films and pictures
 Titles, posters and stills belong to their studios and distributors. Some of the pictures and facts come from The Movie Database (TMDB). This product uses the TMDB API but is not endorsed or certified by TMDB.`,
+  },
+  sales: {
+    counter: true,
+    release: 30,
+    rules: "",
   },
   state: { sample: true },
 };

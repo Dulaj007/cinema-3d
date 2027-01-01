@@ -4,13 +4,14 @@ import { CalendarPlus, MapPin, Share2, Trash2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { freshen } from "@/app/(site)/tickets/actions";
 import { layoutOf } from "@/hall/layout";
 import { saveCalendar } from "@/lib/ics";
 import { QR_SIZE, qrPath } from "@/lib/qr";
 import { seatNames } from "@/lib/seats";
 import { rupees } from "@/lib/site";
-import { dropTicket, useTickets, type Ticket } from "@/lib/tickets";
-import { clock, dayAt, moment, monthDay, rightNow, weekday } from "@/lib/time";
+import { dropTicket, updateTicket, useTickets, type Ticket } from "@/lib/tickets";
+import { clock, dayAt, moment, monthDay, rightNow, timeAt, weekday } from "@/lib/time";
 import { HallPlan } from "./hall-plan";
 
 export function TicketCard({ ticket, fresh }: { ticket: Ticket; fresh?: boolean }) {
@@ -100,6 +101,7 @@ export function TicketCard({ ticket, fresh }: { ticket: Ticket; fresh?: boolean 
             shapeRendering="crispEdges"
           >
             <path
+              opacity={ticket.gone ? 0.15 : 1}
               d={qrPath(
                 `${sample ? "SAMPLE " : ""}${ticket.code} ${ticket.day} ${ticket.time}`,
               )}
@@ -109,8 +111,16 @@ export function TicketCard({ ticket, fresh }: { ticket: Ticket; fresh?: boolean 
           <div className="min-w-0 text-[14px] leading-snug text-[#65565c]">
             <p className="font-display text-lg font-bold text-[#1d1420]">{ticket.code}</p>
             <p className="truncate">{ticket.name}</p>
-            <p>{rupees(ticket.total)}</p>
-            {sample && (
+            <p className={ticket.due ? "font-semibold text-[#1d1420]" : ""}>
+              {ticket.due ? `To pay: ${rupees(ticket.due)}` : rupees(ticket.total)}
+            </p>
+            {ticket.due && ticket.until && (
+              <p>Kept until {clock(timeAt(ticket.until))}</p>
+            )}
+            {ticket.gone && (
+              <p className="mt-1.5 font-semibold text-[#b3243c]">Cancelled</p>
+            )}
+            {sample && !ticket.gone && (
               <p className="mt-1.5 font-semibold text-[#b3243c]">
                 Sample. Not valid for entry.
               </p>
@@ -160,6 +170,20 @@ export function TicketCard({ ticket, fresh }: { ticket: Ticket; fresh?: boolean 
 /** All tickets on this phone: the coming ones first, the old ones below. */
 export function MyTickets() {
   const tickets = useTickets();
+  const looked = useRef(false);
+  // The cinema may have moved or cancelled something. Without a connection the old ones stay.
+  useEffect(() => {
+    if (!tickets || looked.current) return;
+    looked.current = true;
+    const today = dayAt(Date.now());
+    const keys = tickets.flatMap(({ order, day }) =>
+      order && day >= today ? order : [],
+    );
+    if (keys.length)
+      freshen(keys)
+        .then((list) => list.forEach(updateTicket))
+        .catch(() => {});
+  }, [tickets]);
   if (!tickets) return <div className="min-h-[50vh]" />;
   const fresh = new URLSearchParams(location.search).get("new");
   const today = dayAt(rightNow());

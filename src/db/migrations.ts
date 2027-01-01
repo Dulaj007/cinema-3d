@@ -123,4 +123,38 @@ export const migrations: readonly string[] = [
   alter table cinemas add column picture text not null default '';
   alter table cinemas add column sample boolean not null default false;
   `,
+  `
+  create table orders (
+    id text primary key,
+    key text not null unique,
+    show text not null references shows(id) on delete cascade,
+    status text not null,
+    method text not null,
+    test boolean not null default false,
+    seats text[] not null,
+    party jsonb not null,
+    lines jsonb not null,
+    total integer not null,
+    name text not null default '',
+    phone text not null default '',
+    email text not null default '',
+    payment text not null default '',
+    note text not null default '',
+    created timestamptz not null default now(),
+    until timestamptz,
+    paid timestamptz,
+    used timestamptz,
+    seller text not null default ''
+  );
+  create index orders_show on orders (show);
+  create index orders_created on orders (created);
+
+  create table order_seats (
+    show text not null references shows(id) on delete cascade,
+    seat text not null,
+    "order" text not null references orders(id) on delete cascade,
+    primary key (show, seat)
+  );
+  create index order_seats_order on order_seats ("order");
+  `,
 ];

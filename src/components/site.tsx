@@ -9,6 +9,7 @@ import {
 } from "react";
 import { NOWHERE, type Cinema } from "@/lib/cinema";
 import { inCinema, type Week } from "@/lib/shows";
+import { DEFAULTS, type Site } from "@/lib/site";
 
 /** What every part of the page needs to know about the site. */
 export interface Shared {
@@ -16,6 +17,7 @@ export interface Shared {
   logo: string;
   /** Times and sold seats are made up, and the page says so. */
   sample: boolean;
+  sales: Site["sales"];
   cinemas: Cinema[];
 }
 
@@ -23,6 +25,7 @@ const Context = createContext<Shared>({
   name: "",
   logo: "",
   sample: false,
+  sales: DEFAULTS.sales,
   cinemas: [],
 });
 

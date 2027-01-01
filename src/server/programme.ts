@@ -16,6 +16,7 @@ import { sampleCrowd, sampleDay } from "@/lib/samples";
 import { roomFor, showId, weekOf, type Show, type Week } from "@/lib/shows";
 import { addDays, dayAt, moment, timeAt } from "@/lib/time";
 import { getSite } from "./site";
+import { soldCounts, soldSeats } from "./sold";
 
 /** Days that can be booked, today included. */
 export const DAYS_AHEAD = 7;
@@ -65,8 +66,9 @@ export const getWeek = cache(async (now: number): Promise<Week> => {
       ),
     )
     .orderBy(asc(shows.starts), asc(halls.cinema), asc(halls.sort), asc(halls.id));
+  const sold = await soldCounts(rows.map(({ show }) => show.id));
   return weekOf(
-    rows.map(({ show, hall }) => publicShow(show, hall)),
+    rows.map(({ show, hall }) => publicShow(show, hall, sold.get(show.id) ?? 0)),
     now,
     DAYS_AHEAD,
   );
@@ -87,17 +89,22 @@ export async function getShow(id: string) {
     .where(eq(shows.id, id));
   if (!row || (row.show.sample && !sample)) return undefined;
   const { show, hall, film } = row;
+  const sold = await soldSeats(id);
+  /** Seats of visitors who do not exist. */
+  const crowd = takenIn(show, hall);
   return {
-    show: publicShow(show, hall),
+    show: publicShow(show, hall, sold.length),
+    starts: show.starts.getTime(),
     film: publicFilm(film),
     hall: { id: hall.id, name: hall.name, plan: hall.plan },
     prices: show.prices ?? hall.prices,
     closed: show.closed,
-    taken: [...takenIn(show, hall)],
+    crowd,
+    taken: [...new Set([...crowd, ...sold])],
   };
 }
 
-/** Seats that cannot be sold any more. */
+/** Seats that only look sold, in a sample show. */
 function takenIn(show: ShowRow, hall: HallRow): Set<string> {
   const starts = show.starts.getTime();
   return show.sample
@@ -108,7 +115,7 @@ function takenIn(show: ShowRow, hall: HallRow): Set<string> {
     : new Set();
 }
 
-function publicShow(show: ShowRow, hall: HallRow): Show {
+function publicShow(show: ShowRow, hall: HallRow, sold: number): Show {
   const { seats } = layoutOf(hall.plan);
   const starts = show.starts.getTime();
   return {
@@ -121,7 +128,7 @@ function publicShow(show: ShowRow, hall: HallRow): Show {
     ends: timeAt(show.ends.getTime()),
     language: show.language,
     format: show.format,
-    room: roomFor(seats.length - takenIn(show, hall).size, seats.length),
+    room: roomFor(seats.length - takenIn(show, hall).size - sold, seats.length),
   };
 }
 

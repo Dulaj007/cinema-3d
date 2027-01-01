@@ -56,7 +56,7 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const [{ name, state }, cinemas] = await Promise.all([getSite(), getCinemas()]);
+  const [{ name, state, sales }, cinemas] = await Promise.all([getSite(), getCinemas()]);
   return (
     <html lang="en" className={`${inter.variable} ${bricolage.variable}`}>
       <body className="flex min-h-dvh flex-col">
@@ -67,7 +67,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           Skip to the content
         </a>
         <SiteProvider
-          value={{ name: name.name, logo: name.logo, sample: state.sample, cinemas }}
+          value={{
+            name: name.name,
+            logo: name.logo,
+            sample: state.sample,
+            sales,
+            cinemas,
+          }}
         >
           {children}
         </SiteProvider>
