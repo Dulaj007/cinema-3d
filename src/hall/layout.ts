@@ -24,6 +24,7 @@ export interface Seat {
   z: number;
   /** Couple boxes are sold as a whole: "B7-8". */
   box?: string;
+  side?: "left" | "right";
 }
 
 export type Point = [x: number, y: number, z: number];
@@ -162,13 +163,14 @@ function buildSeats(): Seat[] {
       for (const [number, side] of [
         [n + 1, -1],
         [n, 1],
-      ])
+      ] as const)
         seats.push({
           id: row + number,
           row,
           number,
           kind: "box",
           box,
+          side: side < 0 ? "left" : "right",
           x: spans[i] + side * 0.29,
           y: floor,
           z: seat,
@@ -274,6 +276,7 @@ function layout(
 }
 
 const SEATS = buildSeats();
+const rowAt = (row: string) => SEATS.find((seat) => seat.row === row)!;
 
 /** The measured hall: 210 seats. */
 export const MEASURED: Layout = layout(
@@ -287,9 +290,9 @@ export const MEASURED: Layout = layout(
       steps: [
         ...SEAT_ROWS.map((row, i) => ({
           row,
-          from: i ? FIRST_ROW + (i - 1) * ROW_PITCH + 0.12 : HALL.stage.edge,
-          to: row === "C" ? BOXES.rows.B.wall : FIRST_ROW + i * ROW_PITCH + 0.12,
-          y: round(i * ROW_RISE),
+          from: i ? rowAt(SEAT_ROWS[i - 1]).z + 0.12 : HALL.stage.edge,
+          to: row === "C" ? BOXES.rows.B.wall : rowAt(row).z + 0.12,
+          y: rowAt(row).y,
         })),
         {
           row: "B",

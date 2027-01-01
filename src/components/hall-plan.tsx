@@ -28,7 +28,7 @@ export function HallPlan({
   const x = marked.reduce((sum, seat) => sum + seat.x, 0) / (marked.length || 1);
   const z = (marked[0]?.z ?? 12) - 0.3;
   const half = layout.screen.width / 2;
-  const side = layout.wall + 0.23;
+  const side = layout.room.wall + 0.23;
   const end = (layout.rows.at(-1)?.z ?? 18) + 1.35;
   return (
     <svg

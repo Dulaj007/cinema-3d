@@ -8,8 +8,8 @@ import { viewFrom, type Layout, type Seat } from "@/hall/layout";
  * The hall from above. Every seat is where it is in the building; only the empty floor in
  * front of the first row is shorter, because nobody can sit there.
  */
-function measure({ rows, wall }: Layout) {
-  const x0 = -wall - 0.05;
+function measure({ rows, room }: Layout) {
+  const x0 = -room.wall - 0.05;
   const width = -2 * x0;
   const depth = (z: number) => 1.72 + (z - rows[0].z) * 0.82;
   const height = depth(rows[rows.length - 1].z + 0.5);
@@ -52,7 +52,7 @@ const Place = memo(function Place({
       aria-disabled={state === "taken" || undefined}
       aria-label={`${seat.id}, ${words[state]}, ${kind}`}
       className="seat"
-      data-box={seat.box ? (seat.number % 2 ? "right" : "left") : undefined}
+      data-box={seat.side}
       style={{ left: `${left}%`, top: `${top}%` }}
     >
       {seat.number}
@@ -149,7 +149,10 @@ export function SeatMap({ layout, taken, chosen, onTap }: Props) {
           className="seat-map relative mx-auto cursor-pointer select-none"
           style={
             {
-              width: zoom ? "210%" : "100%",
+              // Large halls are wider than a phone. A seat never gets too small to read its number.
+              width: zoom
+                ? `max(210%, ${Math.round(width * 50)}px)`
+                : `max(100%, ${Math.round(width * 22)}px)`,
               aspectRatio: `${width} / ${height}`,
               // One metre of the hall, for the size of the seats.
               "--m": `${100 / width}cqw`,

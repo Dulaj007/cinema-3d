@@ -8,7 +8,7 @@ import {
 } from "./layout";
 import { STRIDE, camera, type Mesh, type Vec } from "./mesh";
 import { buildLabels, buildPerson, buildRoom, buildSeat } from "./room";
-import { FRAGMENT, LABEL_FRAGMENT, LABEL_VERTEX, VERTEX } from "./shader";
+import { LABEL_FRAGMENT, LABEL_VERTEX, VERTEX, fragment } from "./shader";
 
 export interface HallOptions {
   /** Without one it is the measured hall. */
@@ -68,22 +68,23 @@ export async function createHall(
     failIfMajorPerformanceCaveat: true,
   });
   if (!gl) return null;
-  const { seats, screen } = options.layout ?? MEASURED;
+  const layout = options.layout ?? MEASURED;
+  const { seats, screen } = layout;
 
   // The graphics card translates the programs and the picture arrives while the walls go up.
   const programs = [
-    compile(gl, VERTEX, FRAGMENT),
+    compile(gl, VERTEX, fragment(layout)),
     compile(gl, LABEL_VERTEX, LABEL_FRAGMENT),
   ];
   new Image().src = options.film;
   await pause();
-  const walls = upload(gl, buildRoom());
+  const walls = upload(gl, buildRoom(layout));
   await pause();
   const chairs = upload(gl, buildSeat(), true);
   await pause();
   const people = upload(gl, buildPerson(), true);
   await pause();
-  const labels = uploadLabels(gl);
+  const labels = uploadLabels(gl, layout);
   const [room, text] = [await link(gl, programs[0]), await link(gl, programs[1])];
   if (!room || !text) return null;
 
@@ -463,8 +464,8 @@ function upload(gl: WebGL2RenderingContext, mesh: Mesh, many = false) {
 }
 
 /** Writes all numbers into one picture and hangs a small piece of it on every seat. */
-function uploadLabels(gl: WebGL2RenderingContext) {
-  const labels = buildLabels();
+function uploadLabels(gl: WebGL2RenderingContext, layout: Layout) {
+  const labels = buildLabels(layout);
   const [columns, cell, line] = [16, 64, 40];
   const canvas = document.createElement("canvas");
   canvas.width = columns * cell;

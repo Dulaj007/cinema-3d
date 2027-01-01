@@ -105,7 +105,7 @@ describe("the view", () => {
 
 describe("the model", () => {
   it.each([
-    ["room", buildRoom()],
+    ["room", buildRoom(MEASURED)],
     ["seat", buildSeat()],
     ["person", buildPerson()],
   ])("has clean triangles: %s", (_, mesh) => {
@@ -119,7 +119,7 @@ describe("the model", () => {
   });
 
   it("numbers every seat", () => {
-    const labels = new Set(buildLabels().map((label) => label.text));
+    const labels = new Set(buildLabels(MEASURED).map((label) => label.text));
     for (const s of SEATS.filter((s) => s.kind === "seat"))
       expect(labels).toContain(s.id);
   });

@@ -31,8 +31,9 @@ export interface BuiltPlan {
 export const CELL = 0.56;
 /** What fits into a building, and into a phone. */
 export const LIMITS = {
-  rows: 40,
-  cells: 60,
+  rows: 30,
+  cells: 44,
+  seats: 700,
   screen: [3, 26],
   shape: [1.33, 2.76],
   front: [2, 15],
@@ -119,7 +120,8 @@ export function readPlan(value: unknown): BuiltPlan | undefined {
     names.add(name);
     rows.push({ name, kind, cells: kind === "box" ? pairsOnly(cells) : cells });
   }
-  if (!rows.some((row) => row.cells.includes("x"))) return undefined;
+  const seats = rows.reduce((sum, row) => sum + row.cells.replaceAll(".", "").length, 0);
+  if (!seats || seats > LIMITS.seats) return undefined;
   return {
     model: "built",
     rows,
@@ -185,6 +187,7 @@ export function build(plan: BuiltPlan): {
         number,
         kind: row.kind,
         ...(box && {
+          side: k % 2 ? ("right" as const) : ("left" as const),
           box: `${row.name}${Math.min(number, other)}-${Math.max(number, other)}`,
         }),
         x: round(left + cell * CELL),
@@ -201,7 +204,7 @@ export function build(plan: BuiltPlan): {
     wall,
     pillar: round(wall - 0.32),
     ceiling: round(Math.max(5.2, screen.top + 0.8, y + 3.1)),
-    front: -1,
+    front: round(-screen.curve - 0.4),
     back,
     stage: { height: 0.27, edge: 0.9 },
     pillars: Array.from(
