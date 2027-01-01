@@ -50,33 +50,35 @@ export function OrderView(props: Props) {
   if (status === "held") return <Waiting {...props} />;
   if (good)
     return (
-      <>
-        <Heading
-          as="h1"
-          title={
-            from === "payment"
-              ? "Paid. Enjoy the film."
-              : status === "booked"
-                ? "Your seats are kept."
-                : "Your ticket"
-          }
-        >
-          {status === "booked"
-            ? `Please pay ${rupees(ticket.total)} at the counter before the time on the ticket.`
-            : "It is saved on this phone now, under My tickets."}
-        </Heading>
-        <div className="mt-8 grid justify-items-center md:justify-items-start">
+      <div className="grid justify-items-center gap-8 md:justify-items-start lg:grid-cols-[1fr_24rem] lg:gap-16">
+        <div className="w-full lg:sticky lg:top-32 lg:self-start">
+          <Heading
+            as="h1"
+            title={
+              from === "payment"
+                ? "Paid. Enjoy the film."
+                : status === "booked"
+                  ? "Your seats are kept."
+                  : "Your ticket"
+            }
+          >
+            {status === "booked"
+              ? `Please pay ${rupees(ticket.total)} at the counter before the time on the ticket.`
+              : "It is saved on this device now, under My tickets."}
+          </Heading>
+        </div>
+        <div className="grid w-full justify-items-center md:justify-items-start lg:row-span-2">
           <TicketCard ticket={ticket} fresh />
         </div>
         {google && me && !me.person && (
-          <div className="mt-10 max-w-sm">
+          <div className="w-full max-w-sm">
             <p className="text-soft mb-4">
               Sign in, and this ticket is on every device you use.
             </p>
             <GoogleButton to={`/order/${ticket.order}`} />
           </div>
         )}
-      </>
+      </div>
     );
 
   const words = {
