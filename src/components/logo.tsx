@@ -51,7 +51,7 @@ export function Logo({ id, large }: { id?: string; large?: boolean }) {
         </span>
         <span
           // The header of a computer has a button with the town in it.
-          className={`${id === "header" && cinemas.length > 1 ? "md:hidden" : ""} text-faint block font-sans font-medium tracking-normal ${large ? "mt-1.5 text-[13px]" : "mt-0.5 truncate text-[11px]"}`}
+          className={`${id === "header" && cinemas.length > 1 ? "lg:hidden" : ""} text-faint block font-sans font-medium tracking-normal ${large ? "mt-1.5 text-[13px]" : "mt-0.5 truncate text-[11px]"}`}
         >
           {town}
         </span>

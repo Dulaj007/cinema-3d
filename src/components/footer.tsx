@@ -9,11 +9,11 @@ import { Address, Contact } from "./visit";
 
 const columns = (food: boolean) => [
   {
-    title: "Films",
+    title: "Movies",
     places: [
       ["Now showing", "/#now"],
       ["Coming soon", "/movies#soon"],
-      ["All times", "/schedule"],
+      ["Showtimes", "/schedule"],
     ],
   },
   {

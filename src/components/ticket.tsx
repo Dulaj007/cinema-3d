@@ -230,7 +230,7 @@ export function MyTickets() {
       </div>
       {past.length > 0 && (
         <section className="mt-16">
-          <h2 className="text-2xl">Films you have seen</h2>
+          <h2 className="text-2xl">Movies you have seen</h2>
           <ul className="divide-line mt-4 divide-y">
             {past.map((ticket) => (
               <li

@@ -133,7 +133,7 @@ export function Profile({
       </Part>
 
       {seen.length > 0 && (
-        <Part title="Films you have seen">
+        <Part title="Movies you have seen">
           <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
             {seen.map(({ code, film, day }) => (
               <li key={code}>

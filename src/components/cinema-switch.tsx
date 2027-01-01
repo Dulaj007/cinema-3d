@@ -54,9 +54,9 @@ export function CinemaSwitch({ className = "" }: { className?: string }) {
         aria-label={`Cinema: ${town}. Choose another one`}
         className={`text-soft hover:text-text flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[15px] transition-colors ${className}`}
       >
-        <MapPin className="size-5 md:size-4" strokeWidth={1.8} aria-hidden />
-        <span className="hidden max-w-32 truncate md:block">{town}</span>
-        <ChevronDown className="hidden size-4 md:block" aria-hidden />
+        <MapPin className="size-5 lg:size-4" strokeWidth={1.8} aria-hidden />
+        <span className="hidden max-w-32 truncate lg:block">{town}</span>
+        <ChevronDown className="hidden size-4 lg:block" aria-hidden />
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Your cinema">
         <CinemaList onChoose={() => setOpen(false)} />
