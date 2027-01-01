@@ -1,0 +1,75 @@
+import type { ReactNode } from "react";
+
+/** Title of a page of the admin panel, with its most important button. */
+export function Head({
+  title,
+  children,
+  side,
+}: {
+  title: string;
+  children?: ReactNode;
+  side?: ReactNode;
+}) {
+  return (
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+      <div className="max-w-2xl">
+        <h1 className="text-4xl font-extrabold tracking-[-0.035em] md:text-5xl">
+          {title}
+        </h1>
+        {children && <p className="text-soft mt-2.5 text-[16px]">{children}</p>}
+      </div>
+      {side}
+    </div>
+  );
+}
+
+export function Card({
+  title,
+  text,
+  children,
+  className = "",
+}: {
+  title?: string;
+  text?: ReactNode;
+  children?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={`bg-panel rounded-2xl p-5 md:rounded-3xl md:p-7 ${className}`}>
+      {title && <h2 className="text-2xl">{title}</h2>}
+      {text && (
+        <p className="text-soft mt-1.5 max-w-2xl text-[15px] leading-relaxed">{text}</p>
+      )}
+      {children && <div className={title || text ? "mt-5" : ""}>{children}</div>}
+    </section>
+  );
+}
+
+const tones = {
+  good: "bg-[#63d68f24] text-[#8ff0b4]",
+  warn: "bg-[#ffcf8a24] text-glow",
+  bad: "bg-[#ea3a6c2e] text-[#ff9db6]",
+  calm: "bg-raised text-soft",
+};
+
+export function Badge({
+  tone = "calm",
+  children,
+}: {
+  tone?: keyof typeof tones;
+  children: ReactNode;
+}) {
+  return (
+    <span
+      className={`inline-block rounded-md px-2 py-0.5 text-[13px] font-medium whitespace-nowrap ${tones[tone]}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+export const Nothing = ({ children }: { children: ReactNode }) => (
+  <p className="text-soft border-line rounded-2xl border border-dashed p-6 text-center">
+    {children}
+  </p>
+);

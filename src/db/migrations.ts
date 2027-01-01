@@ -78,4 +78,37 @@ export const migrations: readonly string[] = [
   create index shows_starts on shows (starts);
   create index shows_film on shows (film);
   `,
+  `
+  create table admins (
+    id text primary key,
+    email text not null unique,
+    name text not null,
+    password text not null default '',
+    role text not null,
+    active boolean not null default true,
+    created timestamptz not null default now(),
+    seen timestamptz
+  );
+
+  create table sessions (
+    token text primary key,
+    admin text references admins(id) on delete cascade,
+    device text not null default '',
+    created timestamptz not null default now(),
+    expires timestamptz not null
+  );
+
+  create table limits (
+    key text primary key,
+    count integer not null,
+    until timestamptz not null
+  );
+
+  create table history (
+    id serial primary key,
+    at timestamptz not null default now(),
+    who text not null,
+    what text not null
+  );
+  `,
 ];

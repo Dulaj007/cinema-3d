@@ -5,6 +5,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  serial,
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
@@ -124,6 +125,47 @@ export const shows = pgTable(
   (table) => [index("shows_starts").on(table.starts), index("shows_film").on(table.film)],
 );
 
+/** owner: everything. manager: films, times, orders. door: checks tickets and nothing else. */
+export type Role = "owner" | "manager" | "door";
+
+export const admins = pgTable("admins", {
+  id: text().primaryKey(),
+  /** Always in small letters. */
+  email: text().notNull().unique(),
+  name: text().notNull(),
+  /** See server/passwords.ts. Empty: signs in with Google only. */
+  password: text().notNull().default(""),
+  role: text().$type<Role>().notNull(),
+  active: boolean().notNull().default(true),
+  created: moment().notNull().defaultNow(),
+  seen: moment(),
+});
+
+/** Somebody who is signed in on one device. The cookie has the token, we only keep its hash. */
+export const sessions = pgTable("sessions", {
+  token: text().primaryKey(),
+  admin: text().references(() => admins.id, { onDelete: "cascade" }),
+  device: text().notNull().default(""),
+  created: moment().notNull().defaultNow(),
+  expires: moment().notNull(),
+});
+
+/** Counts tries, so that nobody can guess passwords or codes. */
+export const limits = pgTable("limits", {
+  key: text().primaryKey(),
+  count: integer().notNull(),
+  until: moment().notNull(),
+});
+
+/** Who changed what in the admin panel. */
+export const history = pgTable("history", {
+  id: serial().primaryKey(),
+  at: moment().notNull().defaultNow(),
+  who: text().notNull(),
+  what: text().notNull(),
+});
+
+export type AdminRow = typeof admins.$inferSelect;
 export type CinemaRow = typeof cinemas.$inferSelect;
 export type HallRow = typeof halls.$inferSelect;
 export type FilmRow = typeof films.$inferSelect;

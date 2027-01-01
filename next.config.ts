@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Brings files of its own that have to stay where they are.
   serverExternalPackages: ["@electric-sql/pglite"],
+  outputFileTracingIncludes: { "/**": ["./.cluster/*"] },
   // Prepared pages contain show times. After a day without visitors they are built again first.
   expireTime: 60 * 60 * 24,
   images: {
@@ -13,6 +14,22 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 60 * 60 * 24 * 30,
   },
   turbopack: { rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } } },
+  headers: async () => [
+    {
+      source: "/:path*",
+      headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        // The payment company checks which site somebody comes from, so the origin has to be sent.
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+        // The camera reads tickets at the door.
+        {
+          key: "Permissions-Policy",
+          value: "camera=(self), microphone=(), geolocation=()",
+        },
+      ],
+    },
+  ],
   // Addresses of the first version.
   redirects: async () => [
     { source: "/screens/:path*", destination: "/hall", permanent: true },

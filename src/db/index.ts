@@ -1,7 +1,8 @@
 import "server-only";
-import { cpSync, existsSync, mkdirSync, mkdtempSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { migrations } from "./migrations";
@@ -54,7 +55,9 @@ async function open(): Promise<Db> {
       import("@electric-sql/pglite"),
       import("drizzle-orm/pglite"),
     ]);
-    made = drizzle(new PGlite(folder()), { schema });
+    made = drizzle(new PGlite({ dataDir: folder(), loadDataDir: prepared() }), {
+      schema,
+    });
   }
   await migrate(made);
   return made;
@@ -72,6 +75,13 @@ function folder(): string | undefined {
   }
   mkdirSync(/* turbopackIgnore: true */ data, { recursive: true });
   return data;
+}
+
+/** An empty database that only has to be unpacked, see tools/cluster.mjs. */
+function prepared(): Blob | undefined {
+  const file = join(process.cwd(), ".cluster", "empty.tar.gz");
+  if (storage !== "memory" || !existsSync(file)) return undefined;
+  return new Blob([gunzipSync(readFileSync(file))]);
 }
 
 /** Runs the steps that this database has not seen, and fills a new one with samples. */

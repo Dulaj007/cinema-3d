@@ -1,25 +1,11 @@
 // Uses the finished site in a real Chrome, the way a visitor does.
 //   npm run build && npm run test:browser
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
 import { after, before, describe, it } from "node:test";
-import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import sharp from "sharp";
+import { computer, phone, start, watch } from "./site.mjs";
 
-const port = Number(process.env.PORT ?? 4173);
-const site = `http://localhost:${port}`;
-// The machines of the pipeline have no graphics card.
-const graphics = process.env.CI
-  ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
-  : ["--ignore-gpu-blocklist"];
-const phone = {
-  viewport: { width: 390, height: 740 },
-  deviceScaleFactor: 2,
-  isMobile: true,
-  hasTouch: true,
-};
-const computer = { viewport: { width: 1366, height: 768 } };
 const pages = [
   "/",
   "/movies",
@@ -34,35 +20,14 @@ const pages = [
   "/terms",
 ];
 
-let server;
+let site;
 let browser;
+let stop;
 
 before(async () => {
-  server = spawn(
-    process.execPath,
-    [
-      fileURLToPath(new URL("../node_modules/next/dist/bin/next", import.meta.url)),
-      "start",
-      "-p",
-      String(port),
-    ],
-    { stdio: ["ignore", "pipe", "inherit"] },
-  );
-  await new Promise((resolve, reject) => {
-    server.stdout.on("data", (text) => String(text).includes("Ready") && resolve());
-    server.once("exit", () =>
-      reject(
-        new Error("The server did not start. Is port 4173 free, and is there a build?"),
-      ),
-    );
-  });
-  browser = await chromium.launch({ channel: "chrome", args: graphics });
+  ({ site, browser, stop } = await start(Number(process.env.PORT ?? 4173)));
 });
-
-after(async () => {
-  await browser?.close();
-  server?.kill();
-});
+after(() => stop?.());
 
 /** Opens a page and collects everything that goes wrong on the way. */
 async function visit(path, { from = browser, slowly, ...options } = {}) {
@@ -79,17 +44,7 @@ async function visit(path, { from = browser, slowly, ...options } = {}) {
     });
   const page = await context.newPage();
   page.setDefaultTimeout(30_000);
-  const problems = [];
-  page.on("pageerror", (error) => problems.push(error.message));
-  page.on(
-    "console",
-    (message) => message.type() === "error" && problems.push(message.text()),
-  );
-  page.on(
-    "response",
-    (response) =>
-      response.status() >= 400 && problems.push(`${response.status()} ${response.url()}`),
-  );
+  const problems = watch(page);
   await page.goto(site + path);
   return { page, problems, close: () => context.close() };
 }
