@@ -34,13 +34,14 @@ export function HallForm({ hall, film }: { hall: HallRow; film?: Film }) {
   const [shown, setShown] = useState<Plan>(hall.plan);
   // The walls go up again with every change, so this waits until the hand rests.
   useEffect(() => {
-    if (plan === shown) return;
     const timer = setTimeout(() => {
       const good = plan.model === "measured" ? plan : readPlan(plan);
-      if (good) setShown(good);
+      // The same plan stays the same object, or the hall would be built again for nothing.
+      if (good)
+        setShown((old) => (JSON.stringify(old) === JSON.stringify(good) ? old : good));
     }, 700);
     return () => clearTimeout(timer);
-  }, [plan, shown]);
+  }, [plan]);
   const layout = layoutOf(shown);
 
   return (
