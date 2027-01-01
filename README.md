@@ -4,7 +4,7 @@
 
 [Open the demo](https://misty-lite-cinema.vercel.app)
 
-![Front page with the film King](docs/home.webp)
+![Booking a seat and looking around from it, the ticket, and a hall that is drawn in the admin panel](docs/film.webp)
 
 > **The demo runs with sample data.** Its first cinema is real, and so are the hall, address and phone number. Times and taken seats are samples, and nothing is sold. For real tickets call the cinema.
 
