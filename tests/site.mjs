@@ -14,6 +14,28 @@ export const phone = {
 };
 export const computer = { viewport: { width: 1366, height: 768 } };
 
+/** How long a test waits for something. The machines of the pipeline are slow. */
+export const patience = process.env.CI ? 30_000 : 8_000;
+
+/** The day that tests book for. Not a Tuesday, because one of the samples makes those cheaper. */
+export const soon = (() => {
+  const day = (ahead) =>
+    new Date(Date.now() + 5.5 * 3_600_000 + ahead * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+  const weekday = new Date(day(1)).getUTCDay();
+  const date = weekday === 2 ? day(2) : day(1);
+  const month = new Date(date).toLocaleString("en-US", {
+    month: "short",
+    timeZone: "UTC",
+  });
+  return {
+    day: date,
+    /** As it stands on the buttons. */
+    name: weekday === 2 ? `Wed ${Number(date.slice(8))} ${month}` : "Tomorrow",
+  };
+})();
+
 /** flat: without 3D, for tests that are about something else. The hall costs a slow machine most. */
 export async function start(port, env = {}, { flat } = {}) {
   const data = mkdtempSync(join(tmpdir(), "cinema-test-"));

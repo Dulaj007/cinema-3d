@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { foodNames } from "@/lib/extras";
 import { METHOD, STATUS } from "@/lib/orders";
 import { dayAt, timeAt } from "@/lib/time";
 import { findOrders } from "@/server/order-list";
@@ -33,6 +34,8 @@ export async function GET(request: NextRequest) {
       "Seats",
       "Adults",
       "Children",
+      "Food",
+      "Offer",
       "Rupees",
       "Name",
       "Phone",
@@ -55,6 +58,8 @@ export async function GET(request: NextRequest) {
       order.seats.join(" "),
       order.party.adults,
       order.party.children,
+      foodNames(order.lines),
+      order.lines.find(({ kind }) => kind === "offer")?.label ?? "",
       order.total,
       order.name,
       order.phone,

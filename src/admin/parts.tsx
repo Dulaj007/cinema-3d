@@ -104,3 +104,35 @@ export const Chips = ({
       ))}
     </nav>
   );
+
+/** Which cinemas have it. Nothing to choose when there is only one. */
+export const Cinemas = ({
+  all,
+  of = [],
+  className = "",
+}: {
+  all: { id: string; name: string }[];
+  /** Empty: all of them. */
+  of?: string[];
+  className?: string;
+}) =>
+  all.length > 1 ? (
+    <fieldset className={className}>
+      <legend className="mb-2 text-[15px] font-medium">In these cinemas</legend>
+      <div className="grid gap-1">
+        {all.map(({ id, name }) => (
+          <label key={id} className="flex min-h-10 cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              name={`cinema-${id}`}
+              defaultChecked={!of.length || of.includes(id)}
+              className="accent-ember size-5"
+            />
+            {name}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  ) : (
+    all[0] && <input type="hidden" name={`cinema-${all[0].id}`} value="on" />
+  );

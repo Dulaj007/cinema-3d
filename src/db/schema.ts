@@ -12,6 +12,7 @@ import {
   timestamp,
 } from "drizzle-orm/pg-core";
 import type { Plan } from "../hall/layout";
+import type { Offer } from "../lib/extras";
 import type { Method, Status } from "../lib/orders";
 import type { Line, Party } from "../lib/seats";
 
@@ -170,6 +171,10 @@ export const orders = pgTable(
     used: moment(),
     /** The admin who sold it. Empty: bought on the site. */
     seller: text().notNull().default(""),
+    /** Id of the offer that made it cheaper. */
+    offer: text().notNull().default(""),
+    /** When the food was handed out. */
+    served: moment(),
     /** Whose profile it is in. Nobody needs an account to book. */
     person: text().references(() => people.id, { onDelete: "set null" }),
   },
@@ -197,6 +202,51 @@ export const orderSeats = pgTable(
     index("order_seats_order").on(table.order),
   ],
 );
+
+/** Popcorn, drinks and everything else that the counter sells. */
+export const foods = pgTable("foods", {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  text: text().notNull().default(""),
+  /** "Popcorn", "Drinks". Everything with the same word stands together. */
+  kind: text().notNull().default(""),
+  /** Rupees. */
+  price: integer().notNull(),
+  picture: text().notNull().default(""),
+  /** Cinemas that have it. Empty: all of them. */
+  cinemas: text().array().notNull().default([]),
+  sort: integer().notNull().default(0),
+  active: boolean().notNull().default(true),
+  sample: boolean().notNull().default(false),
+});
+
+/** Something special: only words and a picture, or also less to pay. */
+export const offers = pgTable("offers", {
+  id: text().primaryKey(),
+  title: text().notNull(),
+  text: text().notNull().default(""),
+  picture: text().notNull().default(""),
+  /** In capital letters. Empty: nobody has to type anything. */
+  code: text().notNull().default(""),
+  cut: text().$type<Offer["cut"]>().notNull().default("none"),
+  /** Per cent, or rupees. */
+  value: integer().notNull().default(0),
+  target: text().$type<Offer["target"]>().notNull().default("tickets"),
+  cinemas: text().array().notNull().default([]),
+  /** Days of the film. Empty: no limit. */
+  first: text().notNull().default(""),
+  last: text().notNull().default(""),
+  /** 0 is Sunday. Empty: every day. */
+  weekdays: integer().array().notNull().default([]),
+  /** So many people at least. */
+  least: integer().notNull().default(1),
+  /** How often it can be used in all. 0: no limit. */
+  most: integer().notNull().default(0),
+  sort: integer().notNull().default(0),
+  /** open: on the site. secret: only for people who know the code. off: for nobody. */
+  state: text().$type<"open" | "secret" | "off">().notNull().default("open"),
+  sample: boolean().notNull().default(false),
+});
 
 /** Visitors with a profile. They sign in with Google, so there is no password to lose. */
 export const people = pgTable("people", {
@@ -288,3 +338,5 @@ export type FilmRow = typeof films.$inferSelect;
 export type ShowRow = typeof shows.$inferSelect;
 export type OrderRow = typeof orders.$inferSelect;
 export type PersonRow = typeof people.$inferSelect;
+export type FoodRow = typeof foods.$inferSelect;
+export type OfferRow = typeof offers.$inferSelect;

@@ -177,6 +177,7 @@ export default async function Page({
               [
                 ["now", "Films that are on"],
                 ["hall", "The hall in 3D"],
+                ["food", "Food and offers"],
                 ["soon", "Coming soon"],
                 ["visit", "The way to the cinema"],
               ] as const
@@ -279,8 +280,8 @@ export default async function Page({
           <div className="border-line mt-7 border-t pt-6">
             <p className="text-soft mb-4 max-w-2xl text-[15px]">
               When you are ready, take away all of it: the made-up times, the sample films
-              that have no real times, and the example cinema. Your own films, cinemas and
-              times stay.
+              that have no real times, the sample food and offers, and the example cinema.
+              Everything that you have added or changed stays.
             </p>
             <Do action={removeSamples} sure="Remove all samples? They do not come back.">
               Remove the samples

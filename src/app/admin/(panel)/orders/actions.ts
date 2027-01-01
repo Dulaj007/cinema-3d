@@ -1,6 +1,7 @@
 "use server";
 
 import { and, eq } from "drizzle-orm";
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { reader, type State } from "@/admin/state";
 import type { BookAnswer, BookWish } from "@/app/book/[id]/actions";
@@ -9,8 +10,9 @@ import { orders } from "@/db/schema";
 import { METHOD, type Method } from "@/lib/orders";
 import { isMobile, plainPhone } from "@/lib/phone";
 import { rupees } from "@/lib/site";
+import { extraOf } from "@/server/extras";
 import { mailTicket } from "@/server/mail";
-import { cancel, hold, markPaid, orderFull } from "@/server/orders";
+import { cancel, hold, markPaid, orderFull, serve } from "@/server/orders";
 import { note, requireAdmin } from "@/server/sessions";
 
 /** One action for all buttons of an order, so that it answers in one place. */
@@ -22,6 +24,8 @@ export async function changeOrder(_: State, data: FormData): Promise<State> {
   const full = await orderFull(id, "id");
   if (!full) return { error: "This order does not exist any more." };
   const { order } = full;
+  // The page shows what has changed, whatever it is.
+  refresh();
   switch (what) {
     case "cash":
     case "card": {
@@ -53,6 +57,11 @@ export async function changeOrder(_: State, data: FormData): Promise<State> {
         .where(eq(orders.id, id));
       await note(me, `paid back ${rupees(order.total)} for ${id}`);
       return { ok: "Done." };
+    }
+    case "served":
+    case "unserved": {
+      await serve(id, what === "served");
+      return { ok: what === "served" ? "Handed out." : "Not handed out yet." };
     }
     case "note": {
       await (
@@ -102,6 +111,7 @@ export async function sell(wish: BookWish): Promise<BookAnswer> {
     phone: isMobile(phone) ? plainPhone(phone) : "",
     email,
     method,
+    ...extraOf(wish),
     seller: me.name,
   });
   if ("error" in answer) return answer;

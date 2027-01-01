@@ -2,7 +2,7 @@
 
 import { Printer } from "lucide-react";
 import { QR_SIZE, qrPath } from "@/lib/qr";
-import { seatNames, type Line } from "@/lib/seats";
+import { lineName, seatNames, type Line } from "@/lib/seats";
 import { rupees } from "@/lib/site";
 import { clock, monthDay, weekday } from "@/lib/time";
 import type { Ticket } from "@/lib/tickets";
@@ -41,12 +41,10 @@ export function Paper({
       </svg>
       <p className="mt-1 text-center font-semibold tabular-nums">{code}</p>
       <ul className="mt-3 border-t border-dashed border-black/40 pt-3 text-[14px]">
-        {lines.map(({ label, count, amount }) => (
-          <li key={label} className="flex justify-between">
-            <span>
-              {count} {label}
-            </span>
-            <span className="tabular-nums">{rupees(amount)}</span>
+        {lines.map((line, i) => (
+          <li key={i} className="flex justify-between gap-3">
+            <span>{lineName(line)}</span>
+            <span className="whitespace-nowrap tabular-nums">{rupees(line.amount)}</span>
           </li>
         ))}
         <li className="flex justify-between font-semibold">

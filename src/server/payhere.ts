@@ -46,7 +46,10 @@ export function checkout(order: OrderRow, title: string, town: string) {
       cancel_url: `${page}?from=cancel`,
       notify_url: `${SITE_URL}/api/payhere`,
       order_id: order.id,
-      items: plain(`${title}, ${order.seats.length} tickets`, 120),
+      items: plain(
+        `${title}, ${order.seats.length} tickets${order.lines.some(({ kind }) => kind === "food") ? " and food" : ""}`,
+        120,
+      ),
       currency: "LKR",
       amount,
       first_name: first || "Guest",

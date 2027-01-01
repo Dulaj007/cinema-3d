@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { chromium } from "playwright-core";
 import sharp from "sharp";
-import { computer, phone, start, watch } from "./site.mjs";
+import { computer, patience, phone, soon, start, watch } from "./site.mjs";
 
 const KEY = "three-random-words";
 let site;
@@ -15,7 +15,7 @@ let stop;
 /** The owner at the counter. */
 let desk;
 let problems;
-/** Address of a show of tomorrow. */
+/** Address of a show. */
 let show;
 
 before(async () => {
@@ -25,7 +25,7 @@ before(async () => {
     { flat: true },
   ));
   desk = await (await browser.newContext(computer)).newPage();
-  desk.setDefaultTimeout(30_000);
+  desk.setDefaultTimeout(patience);
   desk.on("dialog", (dialog) => dialog.accept());
   problems = watch(desk);
   await desk.goto(`${site}/admin/setup`);
@@ -53,7 +53,7 @@ const code = async (page) =>
 /** Somebody with a phone of their own. */
 async function visitor(path) {
   const page = await (await browser.newContext(phone)).newPage();
-  page.setDefaultTimeout(30_000);
+  page.setDefaultTimeout(patience);
   const wrong = watch(page);
   await page.goto(site + path);
   return {
@@ -80,7 +80,7 @@ describe("a ticket", { timeout: 300_000 }, () => {
 
   it("is paid on the payment page", async () => {
     const { page, leave } = await visitor("/schedule");
-    await press(page, "Tomorrow");
+    await press(page, soon.name);
     await page.locator('main a[href^="/book/"]').first().click();
     await page.waitForURL("**/book/*");
     show = new URL(page.url()).pathname;
@@ -132,7 +132,10 @@ describe("a ticket", { timeout: 300_000 }, () => {
     await title(desk, kept);
     await press(desk, "Paid in cash");
     await desk.locator('[role="status"]', { hasText: "Paid." }).waitFor();
-    await desk.getByText("Cash", { exact: false }).first().waitFor();
+    await desk
+      .getByRole("button", { name: "Paid in cash" })
+      .waitFor({ state: "detached" });
+    await desk.getByText(/, cash$/).waitFor();
 
     const answer = await desk.request.get(`${site}/admin/orders-export?q=nimal`);
     const table = await answer.text();
@@ -149,7 +152,7 @@ describe("a ticket", { timeout: 300_000 }, () => {
       await press(desk, "Check");
       await title(desk, words);
     };
-    // The film is tomorrow.
+    // The film is not today.
     await ask(paid.toLowerCase(), "Another film");
     await press(desk, "Let in anyway");
     await title(desk, "Come in");
@@ -204,7 +207,7 @@ describe("a ticket", { timeout: 300_000 }, () => {
       storageState: await desk.context().storageState(),
     });
     const door = await context.newPage();
-    door.setDefaultTimeout(30_000);
+    door.setDefaultTimeout(patience);
     await door.goto(`${site}/admin/door`);
     await press(door, "Start the camera");
     await title(door, "Used already");
@@ -215,7 +218,7 @@ describe("a ticket", { timeout: 300_000 }, () => {
 
   it("is sold at the counter", async () => {
     await desk.goto(`${site}/admin/sell`);
-    await desk.getByRole("link", { name: "Tomorrow" }).click();
+    await desk.getByRole("link", { name: soon.name }).click();
     await desk.locator(`a[href="/admin/sell/${show.split("/").pop()}"]`).click();
     await press(desk, "Continue");
     await press(desk, "Rs. 1,600 received");
@@ -234,8 +237,7 @@ describe("a ticket", { timeout: 300_000 }, () => {
     const order = page.url();
 
     const id = show.split("/").pop();
-    const date = new Date(Date.now() + 5.5 * 3_600_000 + 86_400_000);
-    await desk.goto(`${site}/admin/times?day=${date.toISOString().slice(0, 10)}`);
+    await desk.goto(`${site}/admin/times?day=${soon.day}`);
     const row = desk.locator("details", { has: desk.locator(`input[value="${id}"]`) });
     await row.locator("summary").first().click();
     await row.getByText("8 sold").waitFor();

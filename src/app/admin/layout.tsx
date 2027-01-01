@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { Toast } from "@/admin/form";
 
 export const metadata: Metadata = {
   title: { default: "Admin panel", template: "%s | Admin panel" },
@@ -10,5 +11,10 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  return children;
+  return (
+    <>
+      {children}
+      <Toast />
+    </>
+  );
 }

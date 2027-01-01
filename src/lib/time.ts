@@ -80,6 +80,9 @@ export function monthDay(day: string, short = false) {
 export const weekday = (day: string, short = false) =>
   WEEKDAYS[parse(day).getUTCDay()].slice(0, short ? 3 : undefined);
 
+/** 0 is Sunday. */
+export const weekdayNumber = (day: string) => parse(day).getUTCDay();
+
 /** "Today", "Tomorrow" or "Sat 2 Jan". */
 export function dayName(day: string, today: string) {
   const ahead = dayNumber(day) - dayNumber(today);

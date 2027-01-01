@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { codeIn } from "@/lib/orders";
 import { rupees } from "@/lib/site";
 import * as door from "@/server/door";
-import { markPaid } from "@/server/orders";
+import { markPaid, serve as serveFood } from "@/server/orders";
 import { note, requireAdmin } from "@/server/sessions";
 
 const text = (value: unknown, most = 200) => String(value ?? "").slice(0, most);
@@ -27,6 +27,13 @@ export async function undo(code: string) {
   await requireAdmin("manager", "door");
   await door.undo(codeIn(text(code)));
   revalidatePath("/admin/door");
+}
+
+/** Food over the counter, or back again after a wrong tap. */
+export async function serve(code: string, done: boolean) {
+  await requireAdmin("manager", "door");
+  await serveFood(codeIn(text(code)), done === true);
+  revalidatePath("/admin/pickup");
 }
 
 /** The money for reserved seats, taken at the door, and then they come in. */

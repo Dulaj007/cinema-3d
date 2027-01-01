@@ -7,18 +7,22 @@ import {
   films,
   halls,
   history,
+  offers,
   orderSeats,
   orders,
   shows,
   type OrderRow,
 } from "@/db/schema";
 import { layoutOf, type Seat } from "@/hall/layout";
+import { foodNames } from "@/lib/extras";
 import { HOLD, KEEPS, newCode, type Method } from "@/lib/orders";
 import { MAX_PARTY, bill, people, type Party } from "@/lib/seats";
 import { roomFor } from "@/lib/shows";
+import { rupees } from "@/lib/site";
 import { clock, dayAt, monthDay, timeAt, weekday } from "@/lib/time";
 import type { Ticket } from "@/lib/tickets";
 import { changed } from "./changed";
+import { billOf, usesOf, type Extra } from "./extras";
 import { mailTicket } from "./mail";
 import { payhere } from "./payhere";
 import { getShow } from "./programme";
@@ -78,7 +82,7 @@ async function expire(on: On, show?: string) {
 /** The same for all shows, before somebody reads a list of orders. */
 export const expireAll = async () => expire(await db());
 
-export interface Wish {
+export interface Wish extends Extra {
   show: string;
   seats: string[];
   party: Party;
@@ -86,6 +90,8 @@ export interface Wish {
   phone: string;
   email: string;
   method: Method;
+  /** What the visitor has seen as the price. Nobody pays more than that. */
+  total?: number;
   /** An order from the same phone that is not wanted any more. */
   before?: string;
   /** Name of the admin who sells it at the counter. */
@@ -94,7 +100,15 @@ export interface Wish {
   person?: string;
 }
 
-export type Held = { order: OrderRow } | { error: string; gone?: string[] };
+export type Held =
+  | { order: OrderRow }
+  | {
+      error: string;
+      /** Seats that somebody else has. */
+      gone?: string[];
+      /** The mistake is about the food, the code or the price. */
+      field?: "code" | "food" | "total";
+    };
 
 /** The seats somebody wants, or why they cannot have them. */
 function seatsFor(wish: Wish, all: ReadonlyMap<string, Seat>): Seat[] | string {
@@ -134,21 +148,35 @@ export async function hold(wish: Wish): Promise<Held> {
   const invented = ids.filter((id) => crowd.has(id));
   if (invented.length) return { error: "Somebody was faster.", gone: invented };
 
-  const { lines, total } =
-    wish.method === "free" ? { lines: [], total: 0 } : bill(seats, wish.party, prices);
+  const priced = await billOf(
+    bill(seats, wish.party, prices).lines,
+    wish,
+    { cinema: show.cinema, day: show.day, people: people(wish.party) },
+    { free: wish.method === "free", seller: Boolean(wish.seller) },
+  );
+  if ("error" in priced) return priced;
+  const { lines, total, offer } = priced;
+  if (wish.total !== undefined && wish.total !== total && wish.method !== "free")
+    return {
+      error: `The price has changed to ${rupees(total)}. Please look again.`,
+      field: "total",
+    };
   const release = starts - sales.release * MINUTE;
   const counter = wish.method === "counter";
   if (counter && now >= release - 5 * MINUTE)
     return {
       error: `It is too late to reserve. Please pay online, or buy your tickets at the counter.`,
     };
-  const sold = !["payhere", "test", "counter"].includes(wish.method);
+  // An offer can take off everything. There is nothing to pay then.
+  const method = total ? wish.method : "free";
+  const sold = !["payhere", "test", "counter"].includes(method);
   const order: typeof orders.$inferInsert = {
     id: newCode(),
     key: randomBytes(18).toString("base64url"),
     show: show.id,
     status: sold ? "paid" : counter ? "booked" : "held",
-    method: wish.method,
+    method,
+    offer: offer?.id,
     test: wish.method === "test" || state.sample || payhere() === "sandbox",
     seats: ids,
     party: wish.party,
@@ -167,6 +195,12 @@ export async function hold(wish: Wish): Promise<Held> {
     .transaction(async (tx) => {
       await expire(tx, show.id);
       if (wish.before) await drop(tx, wish.before);
+      if (offer && priced.most) {
+        // One after the other, so that the last one is not given away twice.
+        await tx.select().from(offers).where(eq(offers.id, offer.id)).for("update");
+        const used = (await usesOf([offer.id], tx)).get(offer.id) ?? 0;
+        if (used >= priced.most) throw new UsedUp();
+      }
       const [row] = await tx.insert(orders).values(order).returning();
       // In a fixed order, so that two people who want the same seats never wait for each other.
       const got = await tx
@@ -181,11 +215,13 @@ export async function hold(wish: Wish): Promise<Held> {
       return row;
     })
     .catch((error: unknown) => {
-      if (error instanceof Taken) return error;
+      if (error instanceof Taken || error instanceof UsedUp) return error;
       throw error;
     });
   if (made instanceof Taken)
     return { error: "Somebody was faster. Please choose again.", gone: made.seats };
+  if (made instanceof UsedUp)
+    return { error: "Somebody else got the last one of this offer.", field: "code" };
   if (made.status !== "held") await arrived(made);
   return { order: made };
 }
@@ -195,6 +231,7 @@ class Taken extends Error {
     super("taken");
   }
 }
+class UsedUp extends Error {}
 
 /** Gives up an order that is not paid, and says what it was. */
 async function drop(on: On, key: string) {
@@ -202,7 +239,13 @@ async function drop(on: On, key: string) {
     .update(orders)
     .set({ status: "cancelled", until: null })
     .where(and(eq(orders.key, key), eq(orders.status, "held")))
-    .returning({ id: orders.id, seats: orders.seats, party: orders.party });
+    .returning({
+      id: orders.id,
+      seats: orders.seats,
+      party: orders.party,
+      lines: orders.lines,
+      offer: orders.offer,
+    });
   if (gone) await on.delete(orderSeats).where(eq(orderSeats.order, gone.id));
   return gone;
 }
@@ -299,6 +342,16 @@ export async function wait(id: string) {
     })
     .where(and(eq(orders.id, id), eq(orders.status, "held")));
 }
+
+/** Somebody has picked up their food, or has not after all. */
+export const serve = async (id: string, done: boolean) => {
+  await (
+    await db()
+  )
+    .update(orders)
+    .set({ served: done ? new Date() : null })
+    .where(and(eq(orders.id, id), inArray(orders.status, KEEPS)));
+};
 
 /** Cancels an order and frees its seats. `returned`: the money is with the customer already. */
 export async function cancel(
@@ -441,6 +494,8 @@ export function ticketOf({ order, show, hall, film, cinema }: FullOrder): Ticket
     seats: order.seats,
     party: order.party,
     total: order.total,
+    food: foodNames(order.lines) || undefined,
+    served: order.served ? true : undefined,
     name: order.name,
     sample: order.test,
     ...(order.status === "booked" && {

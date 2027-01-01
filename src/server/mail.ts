@@ -1,4 +1,5 @@
 import "server-only";
+import { foodNames } from "@/lib/extras";
 import { seatNames } from "@/lib/seats";
 import { rupees } from "@/lib/site";
 import { clock, dayAt, monthDay, timeAt, weekday } from "@/lib/time";
@@ -25,10 +26,12 @@ export async function mailTicket(
   const starts = show.starts.getTime();
   const day = dayAt(starts);
   const gone = order.status !== "paid" && order.status !== "booked";
+  const food = foodNames(order.lines);
   const facts = [
     `${weekday(day)} ${monthDay(day)}, ${clock(timeAt(starts))}`,
     `${cinema.name}, ${hall.name}`,
     `Seats ${seatNames(order.seats.map((id) => ({ id })))}`,
+    ...(food ? [`${food}, at the counter with this ticket`] : []),
     `${rupees(order.total)}${order.status === "booked" ? ", to pay at the counter" : ""}`,
     `Ticket ${order.id}`,
   ];

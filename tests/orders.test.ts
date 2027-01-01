@@ -6,12 +6,22 @@ vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 
 import { POST } from "@/app/api/payhere/route";
 import { db } from "@/db";
-import { films, halls, orderSeats, orders, settings, shows } from "@/db/schema";
+import {
+  films,
+  foods,
+  halls,
+  offers,
+  orderSeats,
+  orders,
+  settings,
+  shows,
+} from "@/db/schema";
 import { MEASURED } from "@/hall/layout";
+import type { Basket } from "@/lib/extras";
 import { codeIn, newCode } from "@/lib/orders";
 import { isMobile, plainPhone } from "@/lib/phone";
 import { dayAt, moment } from "@/lib/time";
-import { check, showsOf, today, undo } from "@/server/door";
+import { check, foodOf, showsOf, today, undo } from "@/server/door";
 import { findOrders } from "@/server/order-list";
 import * as server from "@/server/orders";
 import { checkout } from "@/server/payhere";
@@ -98,8 +108,6 @@ describe("seats on the server", () => {
   it("cost what the hall says, whatever the browser says", async () => {
     const { total, lines } = await order(["F5", "F6", "F7"], {
       party: { adults: 2, children: 1 },
-      // @ts-expect-error A visitor can send anything.
-      total: 1,
     });
     expect(total).toBe(2000);
     expect(lines.map(({ amount }) => amount)).toEqual([1600, 400]);
@@ -358,5 +366,125 @@ describe("codes and numbers", () => {
     expect(isMobile("011 234 5678")).toBe(false);
     for (const written of ["0712345678", "+94 71 234 5678", "0094-71-2345678"])
       expect(plainPhone(written)).toBe("+94712345678");
+  });
+});
+
+describe("food and offers", () => {
+  const offer = async (values: Partial<typeof offers.$inferInsert>) => {
+    const database = await db();
+    await database.delete(offers);
+    await database
+      .insert(offers)
+      .values({ id: "test", title: "Test", cut: "percent", value: 50, ...values });
+  };
+  beforeAll(async () => {
+    await (await db()).insert(foods).values([
+      { id: "test-tea", name: "Tea", price: 300 },
+      { id: "test-cake", name: "Cake", price: 500, cinemas: ["somewhere-else"] },
+      { id: "test-soup", name: "Soup", price: 500, active: false },
+    ]);
+  });
+  beforeEach(async () => {
+    await (await db()).delete(offers);
+  });
+
+  it("cost what the menu says", async () => {
+    const { lines, total } = await order(["F5", "F6"], { food: { "test-tea": 2 } });
+    expect(total).toBe(2200);
+    expect(lines.at(-1)).toEqual({ label: "Tea", count: 2, amount: 600, kind: "food" });
+  });
+
+  it("have to be on the menu, and not by the hundred", async () => {
+    const baskets: Basket[] = [
+      { "test-cake": 1 },
+      { "test-soup": 1 },
+      { nothing: 1 },
+      // The samples are off.
+      { popcorn: 1 },
+      { "test-tea": 21 },
+      { "test-tea": -1 },
+      { "test-tea": 0.5 },
+      { "test-tea": NaN },
+    ];
+    for (const food of baskets)
+      expect(await server.hold(wish(["F5"], { food }))).toMatchObject({ field: "food" });
+    expect(await (await db()).select().from(orders)).toHaveLength(0);
+  });
+
+  it("count by themselves, or with a code", async () => {
+    await offer({});
+    expect((await order(["F5", "F6"])).total).toBe(800);
+    await offer({ code: "HALF" });
+    expect((await order(["F7", "F8"])).total).toBe(1600);
+    const { total, offer: used } = await order(["F9", "F10"], { code: "half " });
+    expect([total, used]).toEqual([800, "test"]);
+    expect(await server.hold(wish(["F4"], { code: "HALV" }))).toMatchObject({
+      field: "code",
+    });
+    await offer({ code: "HALF", state: "off" });
+    expect(await server.hold(wish(["F4"], { code: "HALF" }))).toMatchObject({
+      field: "code",
+    });
+  });
+
+  it("are never more expensive than they looked", async () => {
+    expect(await server.hold(wish(["F5"], { total: 700 }))).toMatchObject({
+      field: "total",
+      error: expect.stringContaining("Rs. 800"),
+    });
+    expect((await order(["F5"], { total: 800 })).total).toBe(800);
+  });
+
+  it("are paid already when nothing is left to pay", async () => {
+    await offer({ value: 100 });
+    const free = await order(["F5"]);
+    expect(free).toMatchObject({ total: 0, status: "paid", method: "free" });
+  });
+
+  it("end when they are used up, also in the same moment", async () => {
+    await offer({ code: "FIRST", most: 2 });
+    const answers = await Promise.all(
+      ["F4", "F5", "F6", "F7"].map((seat) =>
+        server.hold(wish([seat], { code: "FIRST" })),
+      ),
+    );
+    expect(answers.filter((answer) => "order" in answer)).toHaveLength(2);
+    for (const answer of answers)
+      if ("error" in answer) expect(answer.field).toBe("code");
+    // The seats of the others are free.
+    expect((await getShow(SHOW))?.taken).toHaveLength(2);
+    // Whoever did not pay gives the offer back.
+    const [first] = await (await db()).select().from(orders);
+    await late(first.id);
+    await order(["F8"], { code: "FIRST" });
+  });
+
+  it("are handed out at the counter", async () => {
+    const paid = await order(["F5"], { method: "cash", food: { "test-tea": 1 } });
+    await order(["F6"], { method: "cash" });
+    const kept = await order(["F7"], { method: "counter", food: { "test-tea": 3 } });
+    const day = dayAt(starts);
+    const list = async () =>
+      (await foodOf(cinema, day)).map(({ code, due, served }) => [code, due, !!served]);
+    expect(await list()).toEqual([
+      [paid.id, 0, false],
+      [kept.id, 1700, false],
+    ]);
+    await server.serve(paid.id, true);
+    expect((await list())[0]).toEqual([paid.id, 0, true]);
+    const full = (await server.orderFull(paid.key))!;
+    expect(server.ticketOf(full)).toMatchObject({ food: "1 Tea", served: true });
+    await server.cancel(kept.id);
+    expect(await list()).toHaveLength(1);
+  });
+
+  it("are free for guests, and the counter still knows what to give", async () => {
+    const guest = await order(["F5"], {
+      method: "free",
+      seller: "Kumari",
+      food: { "test-tea": 2 },
+    });
+    expect(guest.total).toBe(0);
+    expect(guest.lines).toEqual([{ label: "Tea", count: 2, amount: 0, kind: "food" }]);
   });
 });

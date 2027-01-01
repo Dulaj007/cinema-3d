@@ -142,11 +142,17 @@ export function tap(
 export const complete = (chosen: readonly Seat[], party: Party) =>
   chosen.length >= people(party);
 
+/** One line of a bill. Without a kind it is about seats. */
 export interface Line {
   label: string;
   count: number;
   amount: number;
+  kind?: "food" | "offer";
 }
+
+/** "2 adults", "1 Salted popcorn", "Cheap Tuesday". */
+export const lineName = ({ label, count, kind }: Line) =>
+  kind === "offer" ? label : `${count} ${kind ? label : label.toLowerCase()}`;
 
 /** What it costs, line by line. In a couple box children cost the same as adults. */
 export function bill(

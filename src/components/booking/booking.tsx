@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import type { BookAnswer, BookWish } from "@/app/book/[id]/actions";
+import { tryCode, type BookAnswer, type BookWish } from "@/app/book/[id]/actions";
 import { HallView } from "@/components/hall-view";
 import { Legend, SeatMap, shapeOf } from "@/components/seat-map";
 import { useSite } from "@/components/site";
@@ -14,15 +14,25 @@ import type { Prices } from "@/db/schema";
 import { picture, type Film } from "@/lib/film";
 import { layoutOf, viewFrom, type Plan, type Seat } from "@/hall/layout";
 import {
+  foodLines,
+  foodNames,
+  priced,
+  type Basket,
+  type Food,
+  type Offer,
+} from "@/lib/extras";
+import {
   MAX_PARTY,
   around,
   bill,
   change,
   complete,
+  lineName,
   people,
   seatNames,
   tap,
   together,
+  type Line,
   type Party,
 } from "@/lib/seats";
 import { isOver, type Show } from "@/lib/shows";
@@ -32,6 +42,7 @@ import { keepTicket, useTickets } from "@/lib/tickets";
 import { clock, dayAt, dayName } from "@/lib/time";
 import type { Way } from "@/server/orders";
 import { Details, type Person } from "./details";
+import { CodeField, Snacks } from "./extras";
 
 /** Seats, then a name, then the ticket. Works with one thumb. */
 export function Booking({
@@ -41,6 +52,8 @@ export function Booking({
   prices,
   sold,
   ways,
+  menu,
+  offers,
   book,
   letGo,
   known,
@@ -55,9 +68,17 @@ export function Booking({
   sold: string[];
   /** Ways to pay. Empty: this show is not sold on the site. */
   ways: Way[];
+  /** What the counter of this cinema sells. */
+  menu: Food[];
+  /** Offers that count by themselves on this day. */
+  offers: Offer[];
   book: (wish: BookWish) => Promise<BookAnswer>;
   /** Gives back the seats of an order that was not paid. */
-  letGo?: (key: string) => Promise<{ seats: string[]; party: Party } | undefined>;
+  letGo?: (
+    key: string,
+  ) => Promise<
+    { seats: string[]; party: Party; lines: Line[]; coupon?: Offer } | undefined
+  >;
   /** What a visitor who is signed in does not have to type. */
   known?: Partial<Person>;
   /** An admin sells at the counter. */
@@ -85,6 +106,9 @@ export function Booking({
   const [picked, setPicked] = useState<Seat[]>(() =>
     together({ adults: 2, children: 0 }, new Set(sold), layout),
   );
+  const [basket, setBasket] = useState<Basket>({});
+  /** The offer behind a code that somebody has typed. */
+  const [coupon, setCoupon] = useState<Offer>();
   const [step, setStep] = useState<"seats" | "name">("seats");
   const [done, setDone] = useState(false);
   const [lost, setLost] = useState<string[]>([]);
@@ -112,9 +136,20 @@ export function Booking({
       setFreed({ seats: gone.seats, of: sold });
       setParty(gone.party);
       setPicked(gone.seats.flatMap((id) => layout.byId.get(id) ?? []));
+      setCoupon(gone.coupon);
+      setBasket(
+        Object.fromEntries(
+          menu.flatMap(({ id, name }) => {
+            const line = gone.lines.find(
+              ({ kind, label }) => kind === "food" && label === name,
+            );
+            return line ? [[id, line.count]] : [];
+          }),
+        ),
+      );
       router.refresh();
     });
-  }, [show.id, letGo, router, sold, layout]);
+  }, [show.id, letGo, router, sold, layout, menu]);
   const next = () => {
     history.pushState(null, "", "?step=name");
     setStep("name");
@@ -123,7 +158,14 @@ export function Booking({
 
   const count = people(party);
   const ready = complete(chosen, party);
-  const { lines, total } = bill(chosen, party, prices);
+  const visit = { cinema: show.cinema, day: show.day, people: count };
+  const { lines, total, offer } = priced(
+    bill(chosen, party, prices).lines,
+    foodLines(basket, menu),
+    coupon ? [...offers, coupon] : offers,
+    visit,
+  );
+  const saved = -(lines.find(({ kind }) => kind === "offer")?.amount ?? 0);
   const first =
     chosen[Math.floor((chosen.length - 1) / 2)] ?? layout.seats[layout.seats.length >> 1];
   const view = viewFrom(first, layout.screen);
@@ -166,6 +208,7 @@ export function Booking({
       seats: chosen.map((seat) => seat.id),
       party,
       total,
+      food: foodNames(lines) || undefined,
       name,
     });
     router.push(`/tickets?new=${code}`);
@@ -178,9 +221,19 @@ export function Booking({
       show: show.id,
       seats: chosen.map((seat) => seat.id),
       party,
+      food: Object.fromEntries(
+        menu.flatMap(({ id }) => (basket[id] ? [[id, basket[id]]] : [])),
+      ),
+      code: coupon?.code,
+      total,
       before: heldFor(show.id),
     });
     if ("error" in answer) {
+      if (answer.field) {
+        // Something has changed since this page was opened. The next answer knows the new prices.
+        if (answer.field === "code") setCoupon(undefined);
+        router.refresh();
+      }
       if (answer.gone) {
         // The map shows what is left, and the seats that are free stay chosen.
         const gone = new Set(answer.gone);
@@ -232,12 +285,13 @@ export function Booking({
 
   const summary = (
     <dl className="grid gap-2 text-[15px]">
-      {lines.map((line) => (
-        <div key={line.label} className="text-soft flex justify-between gap-4">
-          <dt>
-            {line.count} {line.label.toLowerCase()}
-          </dt>
-          <dd className="tabular-nums">{rupees(line.amount)}</dd>
+      {lines.map((line, i) => (
+        <div
+          key={i}
+          className={`flex justify-between gap-4 ${line.kind === "offer" ? "text-glow" : "text-soft"}`}
+        >
+          <dt className="min-w-0">{lineName(line)}</dt>
+          <dd className="whitespace-nowrap tabular-nums">{rupees(line.amount)}</dd>
         </div>
       ))}
       <div className="border-line flex items-baseline justify-between gap-4 border-t pt-3">
@@ -332,6 +386,14 @@ export function Booking({
                 <span className="font-display text-2xl font-bold tabular-nums">
                   {rupees(ready ? total : 0)}
                 </span>
+                {ready && offer && (
+                  <span className="text-glow ml-2 text-[14px] whitespace-nowrap">
+                    <s className="text-faint mr-1.5 tabular-nums">
+                      {rupees(total + saved)}
+                    </s>
+                    <span className="sr-only sm:not-sr-only">{offer.title}</span>
+                  </span>
+                )}
               </p>
               <button
                 type="button"
@@ -346,7 +408,21 @@ export function Booking({
         </div>
       ) : (
         <div className="wrap grid flex-1 content-start gap-8 pt-6 pb-16 md:grid-cols-[1fr_22rem] md:gap-16 md:pt-14">
-          <Details ways={ways} total={total} known={known} till={till} onDone={finish} />
+          <Details ways={ways} total={total} known={known} till={till} onDone={finish}>
+            <Snacks menu={menu} basket={basket} onChange={setBasket} />
+            <CodeField
+              coupon={coupon}
+              counts={offer}
+              visit={visit}
+              onDrop={() => setCoupon(undefined)}
+              onTry={async (code) => {
+                const answer = await tryCode(code, show.id, count);
+                if ("error" in answer) return answer.error;
+                setCoupon(answer.offer);
+                return "";
+              }}
+            />
+          </Details>
           <aside className="order-first md:order-none">
             <div className="bg-panel flex gap-4 rounded-2xl p-4 md:block md:p-5">
               <Image

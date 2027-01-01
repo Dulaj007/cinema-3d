@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { after, before, describe, it } from "node:test";
-import { computer, phone, start, watch } from "./site.mjs";
+import { computer, patience, phone, soon, start, watch } from "./site.mjs";
 
 const PORT = Number(process.env.PEOPLE_PORT ?? 4176);
 const GOOGLE = `http://localhost:${PORT + 100}`;
@@ -74,7 +74,7 @@ const press = (on, name) => on.getByRole("button", { name, exact: true }).click(
 const title = (on, name) => on.getByRole("heading", { name, exact: true }).waitFor();
 async function visitor(path, device = phone) {
   const page = await (await browser.newContext(device)).newPage();
-  page.setDefaultTimeout(30_000);
+  page.setDefaultTimeout(patience);
   page.on("dialog", (dialog) => dialog.accept());
   const wrong = watch(page);
   await page.goto(site + path);
@@ -108,7 +108,7 @@ describe("a profile", { timeout: 300_000 }, () => {
     const { page } = first;
     await press(page, "Save Shrek 5 for later");
     await page.goto(`${site}/schedule`);
-    await press(page, "Tomorrow");
+    await press(page, soon.name);
     await page.locator('main a[href^="/book/"]').first().click();
     await press(page, "Continue");
     await page.getByLabel("Name").fill("Nimal");
@@ -144,7 +144,7 @@ describe("a profile", { timeout: 300_000 }, () => {
 
     // The next booking knows who it is, and goes straight into the profile.
     await second.page.goto(`${site}/schedule`);
-    await press(second.page, "Tomorrow");
+    await press(second.page, soon.name);
     await second.page.locator('main a[href^="/book/"]').nth(1).click();
     await press(second.page, "Continue");
     assert.equal(await second.page.getByLabel("Name").inputValue(), "Nimal Perera");

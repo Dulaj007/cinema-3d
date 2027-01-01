@@ -190,6 +190,12 @@ function Answer({
           <dd>
             {answer.when}, {answer.where}
           </dd>
+          {answer.food && (
+            <>
+              <dt className="sr-only">Food</dt>
+              <dd className="font-semibold">{answer.food}, at the counter</dd>
+            </>
+          )}
           <dt className="sr-only">Ticket</dt>
           <dd className="opacity-80">
             {[answer.name, answer.code, answer.test && "test ticket"]

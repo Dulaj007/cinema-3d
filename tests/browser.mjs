@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { chromium } from "playwright-core";
 import sharp from "sharp";
-import { computer, phone, start, watch } from "./site.mjs";
+import { computer, patience, phone, soon, start, watch } from "./site.mjs";
 
 const pages = [
   "/",
@@ -12,6 +12,7 @@ const pages = [
   "/movies/king",
   "/movies/shrek-5",
   "/schedule",
+  "/food",
   "/hall",
   "/visit",
   "/tickets",
@@ -46,16 +47,16 @@ async function visit(path, { from = browser, slowly, ...options } = {}) {
       WebGL2RenderingContext.prototype.readPixels = () => {};
     });
   const page = await context.newPage();
-  page.setDefaultTimeout(30_000);
+  page.setDefaultTimeout(patience);
   const problems = watch(page);
   await page.goto(site + path);
   return { page, problems, close: () => context.close() };
 }
 
-/** Address of the first show of tomorrow. */
+/** Address of a show that has not started. */
 async function tomorrow() {
   const { page, close } = await visit("/schedule");
-  await page.getByRole("button", { name: "Tomorrow" }).click();
+  await page.getByRole("button", { name: soon.name }).click();
   const address = await page
     .locator('main a[href^="/book/"]')
     .first()
@@ -79,7 +80,7 @@ describe("the site", { timeout: 600_000 }, () => {
   ])
     it(`books seats on ${device}`, async () => {
       const { page, problems, close } = await visit("/", options);
-      await page.getByRole("button", { name: "Tomorrow" }).first().click();
+      await page.getByRole("button", { name: soon.name }).first().click();
       await page.locator('main li a[href^="/book/"]').first().click();
       await hall(page);
       assert.equal(

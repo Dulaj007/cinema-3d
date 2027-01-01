@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { sell } from "@/app/admin/(panel)/orders/actions";
 import { Booking } from "@/components/booking/booking";
+import { menuOf } from "@/lib/extras";
 import { rightNow } from "@/lib/time";
+import { getMenu, offersFor, publicOffer } from "@/server/extras";
 import { getShow } from "@/server/programme";
 import { requireAdmin } from "@/server/sessions";
 
@@ -22,6 +24,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       prices={prices}
       sold={taken}
       ways={["counter"]}
+      menu={menuOf(await getMenu(), show.cinema)}
+      offers={(await offersFor(show)).map(publicOffer)}
       book={sell}
       till
       now={rightNow()}

@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, TriangleAlert } from "lucide-react";
+import { usePathname } from "next/navigation";
 import {
   createContext,
   startTransition,
@@ -9,7 +10,7 @@ import {
   useEffect,
   useId,
   useRef,
-  useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import type { State } from "./state";
@@ -34,7 +35,11 @@ export function Form({
   /** Empties the form after success, for lists where the next one is added right away. */
   reset?: boolean;
 }) {
-  const [state, run, busy] = useActionState(action, {});
+  const [state, run, busy] = useActionState(async (before: State, data: FormData) => {
+    const after = await action(before, data);
+    tell(after ?? {});
+    return after;
+  }, {});
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
     const wrong = Object.keys(state.fields ?? {})[0];
@@ -57,32 +62,59 @@ export function Form({
       >
         {children}
       </form>
-      <Toast state={state} />
     </Form_>
   );
 }
 
-/** Says what happened, and leaves by itself when it went well. */
-function Toast({ state }: { state: State }) {
-  const [gone, setGone] = useState<State>();
+let said: State = {};
+const listeners = new Set<() => void>();
+const tell = (state: State) => {
+  said = state;
+  listeners.forEach((listener) => listener());
+};
+const listen = (listener: () => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+};
+
+/**
+ * Says what happened, and leaves by itself when it went well. It stands outside of the forms,
+ * because many of them are gone once they have done their work.
+ */
+export function Toast() {
+  const state = useSyncExternalStore(
+    listen,
+    () => said,
+    () => said,
+  );
   useEffect(() => {
     if (!state.ok) return;
-    const timer = setTimeout(() => setGone(state), 4000);
+    const timer = setTimeout(() => tell({}), 4000);
     return () => clearTimeout(timer);
   }, [state]);
+  // A mistake belongs to the page where it was made.
+  const path = usePathname();
+  useEffect(() => {
+    if (said.error) tell({});
+  }, [path]);
   const text = state.ok ?? state.error;
-  if (!text || gone === state) return <div role="status" />;
   return (
     <div
       role="status"
-      className={`pop fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[70] mx-auto flex w-fit max-w-lg items-center gap-2.5 rounded-2xl px-4.5 py-3 text-[15px] font-medium shadow-2xl ${state.ok ? "bg-[#1d3a2b] text-[#b9f5d2]" : "bg-[#4a1526] text-[#ffc2d1]"}`}
+      className="pointer-events-none fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[70]"
     >
-      {state.ok ? (
-        <Check className="size-5 shrink-0" aria-hidden />
-      ) : (
-        <TriangleAlert className="size-5 shrink-0" aria-hidden />
+      {text && (
+        <p
+          className={`pop mx-auto flex w-fit max-w-lg items-center gap-2.5 rounded-2xl px-4.5 py-3 text-[15px] font-medium shadow-2xl ${state.ok ? "bg-[#1d3a2b] text-[#b9f5d2]" : "bg-[#4a1526] text-[#ffc2d1]"}`}
+        >
+          {state.ok ? (
+            <Check className="size-5 shrink-0" aria-hidden />
+          ) : (
+            <TriangleAlert className="size-5 shrink-0" aria-hidden />
+          )}
+          {text}
+        </p>
       )}
-      {text}
     </div>
   );
 }
