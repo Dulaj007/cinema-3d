@@ -108,8 +108,11 @@ describe("the site", { timeout: 600_000 }, () => {
       await page.getByRole("button", { name: "Best seats" }).click();
 
       await page.getByRole("button", { name: "Continue" }).click();
+      await page.getByLabel("Name").waitFor();
+      // Somebody looks at the form first. Going back at once would catch the router at work.
+      await page.waitForTimeout(1000);
       await page.goBack();
-      assert.equal(page.url(), start, "back leads to the seats");
+      await page.waitForURL(start);
       assert.deepEqual(await yours(page), seats, "the seats are still there");
       await page.getByRole("button", { name: "Continue" }).click();
 
