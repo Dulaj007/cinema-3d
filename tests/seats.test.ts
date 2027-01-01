@@ -1,11 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { MAX_PARTY, PRICES, rupees } from "@/data/cinema";
-import { SEATS, SEAT_BY_ID, viewFrom, type Seat } from "@/hall/layout";
-import { bill, change, complete, seatNames, tap, together } from "@/lib/seats";
-import { showsOn, takenSeats } from "@/lib/shows";
+import { MEASURED, viewFrom, type Seat } from "@/hall/layout";
+import { sampleCrowd } from "@/lib/samples";
+import * as seats from "@/lib/seats";
+import { MAX_PARTY, change, complete, seatNames, type Party } from "@/lib/seats";
+import { rupees } from "@/lib/site";
+
+const PRICES = { adult: 800, child: 400, box: 1800 };
+const together = (party: Party, taken: ReadonlySet<string>) =>
+  seats.together(party, taken, MEASURED);
+const tap = (at: Seat, chosen: Seat[], party: Party, taken: ReadonlySet<string>) =>
+  seats.tap(at, chosen, party, taken, MEASURED);
+const bill = (chosen: Seat[], party: Party) => seats.bill(chosen, party, PRICES);
 
 const none = new Set<string>();
-const seat = (id: string) => SEAT_BY_ID.get(id)!;
+const seat = (id: string) => MEASURED.byId.get(id)!;
 const ids = (seats: Seat[]) => seats.map((s) => s.id);
 const neighbours = (seats: Seat[]) =>
   seats.every((s, i) => !i || (s.row === seats[0].row && s.x - seats[i - 1].x < 0.6));
@@ -16,14 +24,14 @@ describe("choosing seats", () => {
       const seats = together({ adults, children: 0 }, none);
       expect(seats).toHaveLength(adults);
       expect(neighbours(seats)).toBe(true);
-      expect(viewFrom(seats[0]).score).toBeGreaterThan(0.75);
+      expect(viewFrom(seats[0], MEASURED.screen).score).toBeGreaterThan(0.75);
     }
   });
 
   it("gives you the seat you touch, and never one that is taken", () => {
-    for (const show of showsOn("2026-12-27")) {
-      const taken = takenSeats(show);
-      for (const at of SEATS.filter((s) => !taken.has(s.id))) {
+    for (const time of ["10:30", "16:00", "19:30"]) {
+      const taken = sampleCrowd({ id: time, day: "2026-12-27", time }, MEASURED);
+      for (const at of MEASURED.seats.filter((s) => !taken.has(s.id))) {
         const seats = tap(at, [], { adults: 2, children: 1 }, taken);
         expect(seats.length).toBeGreaterThan(0);
         expect(seats.some((s) => taken.has(s.id))).toBe(false);

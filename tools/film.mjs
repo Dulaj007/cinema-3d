@@ -1,7 +1,7 @@
 // Makes the pictures of a film from its poster and one wide still, and prints its colours.
 //   node tools/film.mjs <slug> <poster> <still> [part]
 // part: which part of the still goes on the screen of the hall, 0 is the top and 1 the bottom.
-// Afterwards add the film to src/data/films.ts and run: node tools/stills.mjs <slug>
+// Afterwards add the film to src/data/samples.ts and run: node tools/stills.mjs <slug>
 import { mkdir } from "node:fs/promises";
 import sharp from "sharp";
 

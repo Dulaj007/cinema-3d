@@ -1,29 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { filmBySlug, films } from "@/data/films";
-import { SEATS, SEAT_BY_ID } from "@/hall/layout";
-import {
-  comingAfter,
-  findShow,
-  playingOn,
-  programme,
-  roomLeft,
-  showsOn,
-  startsAt,
-  takenSeats,
-} from "@/lib/shows";
+import { sampleFilms } from "@/data/samples";
+import type { FilmRow } from "@/db/schema";
+import { MEASURED } from "@/hall/layout";
+import { sampleCrowd, sampleDay } from "@/lib/samples";
+import { roomFor, startsAt } from "@/lib/shows";
 import { addDays, moment, toMinutes } from "@/lib/time";
+import { comingAfter, getFilms, getShow, getWeek } from "@/server/programme";
 
 const from = "2026-12-20";
+const films = sampleFilms as FilmRow[];
 const days = Array.from({ length: 120 }, (_, i) => addDays(from, i));
 
-describe("the programme", () => {
-  it("never shows two films at once, because there is one hall", () => {
+describe("sample times", () => {
+  it("never show two films at once in one hall", () => {
     for (const day of days) {
-      const shows = showsOn(day);
+      const shows = sampleDay(day, films, 20);
       expect(shows.length, day).toBeGreaterThan(2);
       for (let i = 0; i < shows.length; i++) {
         const [now, next] = [shows[i], shows[i + 1]];
-        const film = filmBySlug(now.film)!;
+        const film = films.find(({ slug }) => slug === now.film)!;
         expect(film.release <= day && film.languages.includes(now.language)).toBe(true);
         if (next)
           expect(toMinutes(next.time) - toMinutes(now.time)).toBeGreaterThanOrEqual(
@@ -33,58 +28,50 @@ describe("the programme", () => {
     }
   });
 
-  it("gives every film of the week a time", () => {
-    const now = moment(from, "09:00");
-    const shown = new Set(
-      programme(now).flatMap(({ shows }) => shows.map((show) => show.film)),
-    );
-    for (const film of playingOn(from)) expect(shown).toContain(film.slug);
-  });
-
-  it("starts on the clock of the cinema", () => {
-    expect(startsAt(showsOn(from)[0])).toBe(moment(from, "10:30"));
-  });
-
-  it("finds a show by its address and refuses everything else", () => {
-    const show = showsOn(from)[1];
-    expect(findShow(show.id)).toEqual(show);
-    for (const id of [
-      "",
-      "x",
-      "2026-12-20-0101",
-      "2026-99-99-1030",
-      `${show.id}/..`,
-      "2020-01-01-1030",
-    ])
-      expect(findShow(id), id).toBeUndefined();
-  });
-
-  it("lists coming films in the order in which they come", () => {
-    const dates = comingAfter(from).map((film) => film.release);
-    expect(dates).toEqual([...dates].sort());
-    expect(
-      comingAfter(from).length + films.filter((film) => film.release <= from).length,
-    ).toBe(films.length);
+  it("sell the same seats on every phone, and never half a couple box", () => {
+    for (const day of days.slice(0, 20))
+      for (const { time } of sampleDay(day, films, 20)) {
+        const taken = sampleCrowd({ id: day + time, day, time }, MEASURED);
+        expect(taken).toEqual(sampleCrowd({ id: day + time, day, time }, MEASURED));
+        expect(roomFor(210 - taken.size, 210)).toMatch(/free|few/);
+        for (const id of taken) {
+          const { box } = MEASURED.byId.get(id)!;
+          if (box)
+            expect(
+              MEASURED.seats
+                .filter((seat) => seat.box === box)
+                .every((seat) => taken.has(seat.id)),
+            ).toBe(true);
+        }
+      }
   });
 });
 
-describe("sold seats", () => {
-  it("are the same on every phone, and couple boxes are never cut in half", () => {
-    for (const day of days.slice(0, 20))
-      for (const show of showsOn(day)) {
-        const taken = takenSeats(show);
-        expect(taken).toEqual(takenSeats({ ...show }));
-        expect(taken.size).toBeLessThan(SEATS.length);
-        for (const id of taken) {
-          const { box } = SEAT_BY_ID.get(id)!;
-          if (box)
-            expect(
-              SEATS.filter((seat) => seat.box === box).every((seat) =>
-                taken.has(seat.id),
-              ),
-            ).toBe(true);
-        }
-        expect(roomLeft(show)).toMatch(/free|few/);
-      }
+describe("the programme in the database", () => {
+  const now = moment(from, "09:00");
+
+  it("starts with samples and adds the days that are missing", async () => {
+    const week = await getWeek(now);
+    expect(week.map(({ day }) => day)).toEqual(days.slice(0, 7));
+    for (const { shows } of week) expect(shows.length).toBeGreaterThan(2);
+    expect(startsAt(week[0].shows[0])).toBe(moment(from, "10:30"));
+    const later = await getWeek(moment(addDays(from, 3), "09:00"));
+    expect(later.slice(0, 4)).toEqual(week.slice(3));
+    expect(later[6].shows.length).toBeGreaterThan(2);
+  });
+
+  it("finds a show by its address and nothing else", async () => {
+    const [{ shows }] = await getWeek(now);
+    const found = await getShow(shows[1].id);
+    expect(found?.show).toEqual(shows[1]);
+    expect(found?.prices).toEqual({ adult: 800, child: 400, box: 1800 });
+    expect(await getShow("nothing")).toBeUndefined();
+  });
+
+  it("lists coming films in the order in which they come", async () => {
+    const all = await getFilms();
+    const dates = comingAfter(all, from).map((film) => film.release);
+    expect(dates).toEqual([...dates].sort());
+    expect(all).toHaveLength(films.length);
   });
 });

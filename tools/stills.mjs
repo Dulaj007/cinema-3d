@@ -10,9 +10,10 @@ import sharp from "sharp";
 const page = `<!doctype html><style>body{margin:0;background:#000}canvas{width:100vw;height:100vh;display:block}</style><canvas></canvas>
 <script type="module">
 import { createHall } from "/src/hall/renderer";
-import { SEATS, SEAT_BY_ID } from "/src/hall/layout";
+import { MEASURED } from "/src/hall/layout";
 const show = { id: "2026-12-26-2000", day: "2026-12-26", time: "20:00" };
-import { takenSeats } from "/src/lib/shows";
+import { sampleCrowd } from "/src/lib/samples";
+const SEAT_BY_ID = MEASURED.byId;
 window.shoot = async (film, seat, pose, lights) => {
   const old = document.querySelector("canvas"), canvas = old.cloneNode();
   old.replaceWith(canvas);
@@ -23,7 +24,7 @@ window.shoot = async (film, seat, pose, lights) => {
   if (!window.hall) throw new Error("This Chrome has no WebGL 2");
   // Friends of the photographer keep the seats around the camera free.
   const at = SEAT_BY_ID.get(seat);
-  const taken = [...takenSeats(show)].filter((id) => { const s = SEAT_BY_ID.get(id); return !at || Math.hypot(s.x - at.x, s.z - at.z) > 1.3; });
+  const taken = [...sampleCrowd(show, MEASURED)].filter((id) => { const s = SEAT_BY_ID.get(id); return !at || Math.hypot(s.x - at.x, s.z - at.z) > 1.3; });
   window.hall.seats(new Set(pose ? [] : taken), new Set());
   if (at) window.hall.sit(at, "now"); else window.hall.pose(pose, "now");
   window.hall.lights(lights, "now");
@@ -48,7 +49,7 @@ const server = createServer(async (request, response) => {
 await new Promise((ready) => server.listen(0, ready));
 
 const only = process.argv[2];
-const list = await readFile("src/data/films.ts", "utf8");
+const list = await readFile("src/data/samples.ts", "utf8");
 const films = [...list.matchAll(/slug: "([^"]+)"/g)].map((match) => match[1]);
 const sample = "avengers-doomsday";
 const wide = [1680, 800];
