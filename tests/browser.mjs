@@ -29,6 +29,7 @@ before(async () => {
   // Like the public demo: without a database every ticket is made on the phone.
   ({ site, browser, stop } = await start(Number(process.env.PORT ?? 4173), {
     VERCEL: "1",
+    DATABASE_URL: "",
   }));
 });
 after(() => stop?.());
