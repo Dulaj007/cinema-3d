@@ -10,7 +10,7 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "test:browser": "node --test tests/browser.mjs tests/admin.mjs tests/orders.mjs tests/food.mjs tests/people.mjs tests/numbers.mjs",
+    "test:browser": "node --test tests/browser.mjs tests/admin.mjs tests/orders.mjs tests/food.mjs tests/people.mjs tests/numbers.mjs tests/phone.mjs",
     "format": "prettier --write src tests tools"
   },
   "dependencies": {
