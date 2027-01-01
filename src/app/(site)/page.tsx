@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FoodTeaser } from "@/components/food";
 import { Fresh } from "@/components/fresh";
 import { HallViews } from "@/components/hall-views";
 import { Hero } from "@/components/hero";
@@ -7,6 +8,7 @@ import { NowShowing } from "@/components/now-showing";
 import { Coming, Heading } from "@/components/sections";
 import { GettingHere } from "@/components/visit";
 import { rightNow } from "@/lib/time";
+import { getMenu, getOffers } from "@/server/extras";
 import { comingAfter, getFilms, getWeek } from "@/server/programme";
 import { cinemaFacts } from "@/server/seo";
 import { getCinemas, getSite } from "@/server/site";
@@ -18,11 +20,13 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
   const now = rightNow();
-  const [site, cinemas, films, week] = await Promise.all([
+  const [site, cinemas, films, week, menu, offers] = await Promise.all([
     getSite(),
     getCinemas(),
     getFilms(),
     getWeek(now),
+    getMenu(),
+    getOffers(),
   ]);
   const { home } = site;
   const coming = comingAfter(films, week[0].day);
@@ -51,6 +55,18 @@ export default async function Home() {
         </Heading>
         <HallViews />
       </section>
+
+      {menu.length + offers.length > 0 && (
+        <section className="wrap overflow-x-clip pt-24 md:pt-36">
+          <Heading
+            title={home.foodTitle}
+            more={{ href: "/food", label: "All food and offers" }}
+          >
+            {home.foodText}
+          </Heading>
+          <FoodTeaser menu={menu} offers={offers} />
+        </section>
+      )}
 
       {coming.length > 0 && (
         <section className="wrap overflow-x-clip pt-24 md:pt-36">

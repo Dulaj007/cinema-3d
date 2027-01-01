@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { links } from "@/lib/site";
+import { getMenu, getOffers } from "@/server/extras";
 import { getSite } from "@/server/site";
 import { Hills } from "./hills";
 import { Logo } from "./logo";
 import { Address, Contact } from "./visit";
 
-const columns = [
+const columns = (food: boolean) => [
   {
     title: "Films",
     places: [
@@ -18,6 +19,7 @@ const columns = [
     title: "Cinema",
     places: [
       ["The hall", "/hall"],
+      ...(food ? [["Food and offers", "/food"]] : []),
       ["How to get here", "/visit"],
     ],
   },
@@ -33,7 +35,11 @@ const columns = [
 ];
 
 export async function Footer() {
-  const { name, contact } = await getSite();
+  const [{ name, contact }, menu, offers] = await Promise.all([
+    getSite(),
+    getMenu(),
+    getOffers(),
+  ]);
   return (
     <footer className="relative mt-24 overflow-hidden pb-20 md:mt-32 md:pb-0">
       <div className="wrap relative z-10">
@@ -47,7 +53,7 @@ export async function Footer() {
             </div>
           </div>
           <nav aria-label="More pages" className="grid grid-cols-2 gap-8 sm:grid-cols-3">
-            {columns.map(({ title, places }) => (
+            {columns(menu.length + offers.length > 0).map(({ title, places }) => (
               <div key={title}>
                 <p className="font-display text-lg font-semibold">{title}</p>
                 <ul className="mt-2">
