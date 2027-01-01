@@ -3,6 +3,7 @@
 import { Phone } from "lucide-react";
 import Link from "next/link";
 import { tel } from "@/lib/site";
+import { CinemaSwitch } from "./cinema-switch";
 import { Logo } from "./logo";
 import { TopLinks } from "./nav";
 import { useCinema, useSite } from "./site";
@@ -41,7 +42,8 @@ export function Header() {
           <Logo id="header" />
         </Link>
         <TopLinks />
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-0.5 md:gap-1.5">
+          <CinemaSwitch />
           {phone && (
             <a
               href={tel(phone)}
