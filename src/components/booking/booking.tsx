@@ -324,7 +324,7 @@ export function Booking({
       {step === "seats" ? (
         <div className="mx-auto grid w-full max-w-[96rem] flex-1 content-start lg:grid-cols-[1.35fr_1fr] lg:gap-8 lg:p-8 lg:pt-2">
           <h1 className="sr-only">Choose your seats for {film.title}</h1>
-          <div className="sticky top-14 z-20 lg:static">
+          <div className="sticky top-14 z-20 has-data-big:z-[60] lg:static">
             <HallView
               film={film}
               layout={layout}
