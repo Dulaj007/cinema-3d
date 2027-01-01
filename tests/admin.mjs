@@ -171,6 +171,107 @@ describe("the admin panel", { timeout: 300_000 }, () => {
     assert.equal(await page.getByText("Rain on the Line").count(), 0);
   });
 
+  it("opens a cinema, draws a hall and fills it with times", async () => {
+    await page.goto(`${site}/admin/cinemas/new`);
+    await fill(page, { Name: "Galle Fort Cinema" });
+    await press(page, "Add the cinema");
+    await page.getByText("Visitors choose their cinema by the town.").waitFor();
+    await fill(page, {
+      Town: "Galle",
+      Address: "Church Street 1\nGalle",
+      Phone: "091 222 3344",
+      Position: "6.03, 80.21",
+    });
+    await press(page, "Add the cinema");
+    await page.waitForURL("**/admin/cinemas/galle-fort-cinema?added=1");
+
+    await fill(page, { "Name of a new hall": "Hall 1" });
+    await press(page, "Add and draw it");
+    await page.waitForURL("**/admin/halls/galle-fort-cinema-1");
+    await page.getByText("140 seats, 10 rows").waitFor();
+    await page.getByText("Start with a simple hall").click();
+    await fill(page, { Rows: "6", "Seats in a row": "12", "Rows of couple boxes": "1" });
+    await press(page, "Draw it");
+    await page.getByText("84 seats, 7 rows").waitFor();
+    // One seat less for a wheelchair, and a whole box less at the back.
+    await page.getByRole("button", { name: "Seat G12", exact: true }).click();
+    await page.getByRole("button", { name: "Seat A3", exact: true }).click();
+    await page.getByText("81 seats, 7 rows").waitFor();
+    await fill(page, { Adult: "950" });
+    await page.getByLabel(/^Open/).check();
+    await press(page, "Save the hall");
+    await says(page, "Saved.");
+    await page.getByText("81 seats. Tap one").waitFor();
+
+    const day = (ahead) =>
+      new Date(Date.now() + 5.5 * 3_600_000 + ahead * 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+    await page.goto(`${site}/admin/times?cinema=galle-fort-cinema&day=${day(2)}`);
+    await page.getByLabel("Film", { exact: true }).selectOption("eka-gei-sokari");
+    await fill(page, { Times: "10:30, half past two" });
+    await press(page, "Add");
+    await page.getByText("“half past two” is not a time.").waitFor();
+    await fill(page, { Times: "10:30, 2 pm, 3 pm", "Last day": day(3) });
+    await press(page, "Add");
+    await says(page, "4 times added, 2 left out.");
+    const list = page.locator("main li");
+    await list.filter({ hasText: "2:00 PM" }).waitFor();
+    assert.equal(await list.filter({ hasText: "3:00 PM" }).count(), 0, "no overlap");
+
+    // The first film moves, but not into the second one.
+    const first = list.filter({ hasText: "10:30 AM" });
+    await first.locator("summary").first().click();
+    await fill(first, { Time: "1 pm" });
+    await press(first, "Save");
+    await first.getByText(/is on from 2:00 PM/).waitFor();
+    await fill(first, { Time: "11 am" });
+    await press(first, "Save");
+    await says(page, "Saved.");
+    await list.filter({ hasText: "11:00 AM" }).waitFor();
+
+    await fill(page, { From: day(4), To: day(5) });
+    await press(page, "Copy this day");
+    await says(page, "4 times added.");
+
+    // A visitor chooses the new cinema and takes a seat in the hall that was just drawn.
+    const visitor = await (await browser.newContext(phone)).newPage();
+    visitor.setDefaultTimeout(15_000);
+    const wrong = watch(visitor);
+    await visitor.goto(`${site}/schedule`);
+    await visitor.getByRole("button", { name: /Choose another one/ }).click();
+    await visitor.getByRole("button", { name: /Galle Fort Cinema/ }).click();
+    const link = visitor.locator('a[href*="/book/galle-fort-cinema-1-"]').first();
+    await link.waitFor();
+    await link.click();
+    await visitor.locator('[data-seat="G11"]').waitFor();
+    assert.equal(await visitor.locator("[data-seat]").count(), 81);
+    await visitor.getByText("Rs. 1,900").waitFor();
+    assert.deepEqual(wrong, []);
+    await visitor.context().close();
+
+    // Used halls stay, because tickets belong to them.
+    await page.goto(`${site}/admin/halls/galle-fort-cinema-1`);
+    await press(page, "Remove this hall");
+    await says(page, "This hall has times ahead.");
+  });
+
+  it("removes the samples when the real thing starts", async () => {
+    await page.goto(`${site}/admin/site?part=samples`);
+    await press(page, "Remove the samples");
+    await says(page, "The samples are gone.");
+    const visitor = await (await browser.newContext(computer)).newPage();
+    await visitor.goto(`${site}/schedule`);
+    assert.equal(await visitor.getByText("Demo with sample times").count(), 0);
+    await visitor.goto(`${site}/visit`);
+    await visitor.getByText("Galle Fort Cinema").first().waitFor();
+    assert.equal(await visitor.getByText("Lakeside Cinema").count(), 0);
+    await visitor.goto(`${site}/movies`);
+    await visitor.getByText("Eka Gei Sokari").first().waitFor();
+    assert.equal(await visitor.getByText("Shrek 5").count(), 0);
+    await visitor.context().close();
+  });
+
   it("gives the site another name, icon and words", async () => {
     await page.goto(`${site}/admin/site`);
     await fill(page, { Name: "Regal Kandy" });
@@ -216,6 +317,11 @@ describe("the admin panel", { timeout: 300_000 }, () => {
       "/admin",
       "/admin/films",
       "/admin/films/new",
+      "/admin/cinemas",
+      "/admin/cinemas/new",
+      "/admin/cinemas/galle-fort-cinema",
+      "/admin/halls/galle-fort-cinema-1",
+      "/admin/times",
       "/admin/site",
       "/admin/site?part=home",
       "/admin/admins",

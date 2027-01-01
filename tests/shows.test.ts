@@ -3,7 +3,7 @@ import { sampleFilms } from "@/data/samples";
 import type { FilmRow } from "@/db/schema";
 import { MEASURED } from "@/hall/layout";
 import { sampleCrowd, sampleDay } from "@/lib/samples";
-import { roomFor, startsAt } from "@/lib/shows";
+import { inCinema, roomFor, startsAt } from "@/lib/shows";
 import { addDays, moment, toMinutes } from "@/lib/time";
 import { comingAfter, getFilms, getShow, getWeek } from "@/server/programme";
 
@@ -61,7 +61,7 @@ describe("the programme in the database", () => {
   });
 
   it("finds a show by its address and nothing else", async () => {
-    const [{ shows }] = await getWeek(now);
+    const [{ shows }] = inCinema(await getWeek(now), "misty-lite");
     const found = await getShow(shows[1].id);
     expect(found?.show).toEqual(shows[1]);
     expect(found?.prices).toEqual({ adult: 800, child: 400, box: 1800 });
