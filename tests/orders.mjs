@@ -19,11 +19,13 @@ let problems;
 let show;
 
 before(async () => {
-  ({ site, browser, stop } = await start(Number(process.env.ORDERS_PORT ?? 4175), {
-    ADMIN_SETUP_KEY: KEY,
-  }));
+  ({ site, browser, stop } = await start(
+    Number(process.env.ORDERS_PORT ?? 4175),
+    { ADMIN_SETUP_KEY: KEY },
+    { flat: true },
+  ));
   desk = await (await browser.newContext(computer)).newPage();
-  desk.setDefaultTimeout(15_000);
+  desk.setDefaultTimeout(30_000);
   desk.on("dialog", (dialog) => dialog.accept());
   problems = watch(desk);
   await desk.goto(`${site}/admin/setup`);
@@ -51,7 +53,7 @@ const code = async (page) =>
 /** Somebody with a phone of their own. */
 async function visitor(path) {
   const page = await (await browser.newContext(phone)).newPage();
-  page.setDefaultTimeout(20_000);
+  page.setDefaultTimeout(30_000);
   const wrong = watch(page);
   await page.goto(site + path);
   return {
@@ -202,7 +204,7 @@ describe("a ticket", { timeout: 300_000 }, () => {
       storageState: await desk.context().storageState(),
     });
     const door = await context.newPage();
-    door.setDefaultTimeout(20_000);
+    door.setDefaultTimeout(30_000);
     await door.goto(`${site}/admin/door`);
     await press(door, "Start the camera");
     await title(door, "Used already");

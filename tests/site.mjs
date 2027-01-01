@@ -14,7 +14,8 @@ export const phone = {
 };
 export const computer = { viewport: { width: 1366, height: 768 } };
 
-export async function start(port, env = {}) {
+/** flat: without 3D, for tests that are about something else. The hall costs a slow machine most. */
+export async function start(port, env = {}, { flat } = {}) {
   const data = mkdtempSync(join(tmpdir(), "cinema-test-"));
   const server = spawn(
     process.execPath,
@@ -49,13 +50,15 @@ export async function start(port, env = {}) {
   const browser = await chromium.launch({
     channel: "chrome",
     // The machines of the pipeline have no graphics card.
-    args: process.env.CI
-      ? [
-          "--use-angle=swiftshader",
-          "--enable-unsafe-swiftshader",
-          "--ignore-gpu-blocklist",
-        ]
-      : ["--ignore-gpu-blocklist"],
+    args: flat
+      ? ["--disable-gpu", "--disable-3d-apis"]
+      : process.env.CI
+        ? [
+            "--use-angle=swiftshader",
+            "--enable-unsafe-swiftshader",
+            "--ignore-gpu-blocklist",
+          ]
+        : ["--ignore-gpu-blocklist"],
   });
   return {
     site: `http://localhost:${port}`,
