@@ -56,7 +56,35 @@ async function database(name) {
   return { url: url.href, drop: () => on(`drop database ${name} with (force)`) };
 }
 
-/** flat: without 3D, for tests that are about something else. The hall costs a slow machine most. */
+/** Chrome. flat: without 3D, for tests that are about something else. The hall costs a slow machine most. */
+export async function chrome({ flat } = {}) {
+  const browser = await chromium.launch({
+    channel: "chrome",
+    // The machines of the pipeline have no graphics card.
+    args: flat
+      ? ["--disable-gpu", "--disable-3d-apis"]
+      : process.env.CI
+        ? [
+            "--use-angle=swiftshader",
+            "--enable-unsafe-swiftshader",
+            "--ignore-gpu-blocklist",
+          ]
+        : ["--ignore-gpu-blocklist"],
+  });
+  // Nobody is asked about cookies, unless a test wants to see the question.
+  const open = browser.newContext.bind(browser);
+  browser.newContext = async ({ cookies, ...options } = {}) => {
+    const context = await open(options);
+    if (cookies !== "ask")
+      await context.addInitScript(() => {
+        localStorage["cinema3d:count"] ??= JSON.stringify({ say: "no", at: Date.now() });
+      });
+    return context;
+  };
+  return browser;
+}
+
+/** The built site with a database of its own, and a browser to look at it. */
 export async function start(port, env = {}, { flat } = {}) {
   const data = mkdtempSync(join(tmpdir(), "cinema-test-"));
   const { url, drop } = await database(`cinema_${port}`);
@@ -90,29 +118,7 @@ export async function start(port, env = {}, { flat } = {}) {
       ),
     );
   });
-  const browser = await chromium.launch({
-    channel: "chrome",
-    // The machines of the pipeline have no graphics card.
-    args: flat
-      ? ["--disable-gpu", "--disable-3d-apis"]
-      : process.env.CI
-        ? [
-            "--use-angle=swiftshader",
-            "--enable-unsafe-swiftshader",
-            "--ignore-gpu-blocklist",
-          ]
-        : ["--ignore-gpu-blocklist"],
-  });
-  // Nobody is asked about cookies, unless a test wants to see the question.
-  const open = browser.newContext.bind(browser);
-  browser.newContext = async ({ cookies, ...options } = {}) => {
-    const context = await open(options);
-    if (cookies !== "ask")
-      await context.addInitScript(() => {
-        localStorage["cinema3d:count"] ??= JSON.stringify({ say: "no", at: Date.now() });
-      });
-    return context;
-  };
+  const browser = await chrome({ flat });
   return {
     site: `http://localhost:${port}`,
     browser,
