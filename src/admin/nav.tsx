@@ -2,9 +2,11 @@
 
 import {
   Cable,
+  Clapperboard,
   ExternalLink,
   LayoutDashboard,
   Menu,
+  Palette,
   UserRound,
   UsersRound,
   X,
@@ -29,6 +31,13 @@ const groups: { title: string; places: Place[] }[] = [
     title: "Every day",
     places: [
       { href: "/admin", label: "Overview", icon: LayoutDashboard, roles: ["manager"] },
+    ],
+  },
+  {
+    title: "The site",
+    places: [
+      { href: "/admin/films", label: "Films", icon: Clapperboard, roles: ["manager"] },
+      { href: "/admin/site", label: "Name and texts", icon: Palette, roles: [] },
     ],
   },
   {

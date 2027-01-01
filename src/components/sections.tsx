@@ -2,8 +2,7 @@ import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { picture, type Film } from "@/lib/film";
-import { monthDay, weekday } from "@/lib/time";
+import { opening, openingDay, picture, type Film } from "@/lib/film";
 
 export function Heading({
   title,
@@ -61,9 +60,9 @@ export function Coming({ films }: { films: Film[] }) {
               className="font-display mt-3 block text-lg font-bold"
               style={{ color: film.accent }}
             >
-              {monthDay(film.release)}
+              {opening(film)}
               <span className="text-faint ml-1.5 font-sans text-sm font-normal">
-                {weekday(film.release)}
+                {openingDay(film)}
               </span>
             </span>
             <span className="mt-0.5 block leading-snug font-medium">{film.title}</span>

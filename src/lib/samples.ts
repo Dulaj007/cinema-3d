@@ -31,7 +31,7 @@ export function sampleDay(
   shift = 0,
 ): SampleShow[] {
   const playing = films
-    .filter((film) => film.release <= day && film.runtime)
+    .filter((film) => film.release && film.release <= day && film.runtime)
     .sort((a, b) => b.release.localeCompare(a.release))
     .slice(0, FILMS_A_DAY);
   const shows: SampleShow[] = [];

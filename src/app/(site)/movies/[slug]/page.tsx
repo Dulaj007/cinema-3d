@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { Fresh } from "@/components/fresh";
 import { JsonLd } from "@/components/json-ld";
 import { FilmTimes, Remember } from "@/components/timetable";
-import { picture, type Film } from "@/lib/film";
+import { isComing, picture, type Film } from "@/lib/film";
 import { startsAt, type Show, type Week } from "@/lib/shows";
 import { length, monthDay, rightNow, weekday } from "@/lib/time";
 import { getFilm, getFilms, getWeek } from "@/server/programme";
@@ -54,7 +54,7 @@ function facts(film: Film, shows: Show[], sample: boolean) {
     name: film.title,
     image: new URL(picture(film, "poster"), SITE_URL).href,
     description: film.story,
-    dateCreated: film.release,
+    ...(film.release && { dateCreated: film.release }),
     genre: film.genres,
     director: film.director.split(", ").map((name) => ({ "@type": "Person", name })),
     actor: film.cast.map((name) => ({ "@type": "Person", name })),
@@ -185,18 +185,20 @@ function Times({
         <FilmTimes film={film} week={week} now={now} />
       </>
     );
-  const soon = film.release > week[0].day;
+  const soon = isComing(film, week[0].day);
   return (
     <>
       <h2 className="text-2xl">
         {soon
-          ? `Opens ${weekday(film.release)}, ${monthDay(film.release)}`
+          ? film.release
+            ? `Opens ${weekday(film.release)}, ${monthDay(film.release)}`
+            : "Coming soon"
           : "No shows at the moment"}
       </h2>
       {soon && (
         <>
           <p className="text-soft mt-2 mb-5">Seats can be chosen a week before.</p>
-          <Remember film={film} />
+          {film.release && <Remember film={film} />}
         </>
       )}
     </>

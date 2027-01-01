@@ -4,9 +4,9 @@ import { ArrowRight, Pause, Play } from "lucide-react";
 import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { picture, type Film } from "@/lib/film";
+import { isComing, opening, picture, type Film } from "@/lib/film";
 import { isOver, type Show, type Week } from "@/lib/shows";
-import { dayAt, dayName, length, monthDay } from "@/lib/time";
+import { dayAt, dayName, length } from "@/lib/time";
 import { useWeek } from "./site";
 import { Stub, useNow } from "./time";
 
@@ -24,7 +24,7 @@ function slidesOf(week: Week, films: Film[], now: number): Slide[] {
   const today = week[0].day;
   const playing = films
     .filter((film) => shows.some((show) => show.film === film.slug))
-    .sort((a, b) => Number(a.release > today) - Number(b.release > today));
+    .sort((a, b) => Number(isComing(a, today)) - Number(isComing(b, today)));
   const shown = playing.length
     ? playing
     : films.filter((film) => film.release > today).reverse();
@@ -202,7 +202,7 @@ export function Hero({
                 className="cta"
                 style={{ "--i": 3 } as React.CSSProperties}
               >
-                Opens {monthDay(film.release)}
+                {film.release ? `Opens ${opening(film)}` : "Coming soon"}
               </Link>
             )}
           </div>

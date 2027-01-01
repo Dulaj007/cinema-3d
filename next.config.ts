@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Brings files of its own that have to stay where they are.
   serverExternalPackages: ["@electric-sql/pglite"],
+  // Uploads in the admin panel. Vercel takes no more than this either.
+  experimental: { serverActions: { bodySizeLimit: "4.5mb" } },
   outputFileTracingIncludes: { "/**": ["./.cluster/*"] },
   // Prepared pages contain show times. After a day without visitors they are built again first.
   expireTime: 60 * 60 * 24,
