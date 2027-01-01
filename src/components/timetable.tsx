@@ -165,16 +165,19 @@ export function Timetable({
   );
 }
 
-/** All times of one film, day by day. */
+/** All times of one film: day by day, or on a phone one day after the other. */
 export function FilmTimes({
   film,
   week: all,
   now: server,
+  short,
 }: {
   film: Film;
   week: Week;
   now: number;
+  short?: boolean;
 }) {
+  const [picked, setPicked] = useState("");
   const now = useNow(server);
   const week = useWeek(all);
   const today = dayAt(now);
@@ -184,6 +187,24 @@ export function FilmTimes({
       shows: shows.filter((show) => show.film === film.slug && !isOver(show, now)),
     }))
     .filter(({ shows }) => shows.length);
+  const chosen = days.find(({ day }) => day === picked) ?? days[0];
+  if (!chosen) return <p className="text-soft">Not in this cinema this week.</p>;
+  if (short)
+    return (
+      <>
+        <Days
+          days={days.map(({ day }) => day)}
+          value={chosen.day}
+          today={today}
+          onChange={setPicked}
+        />
+        <div className="mt-4 flex flex-wrap gap-2">
+          {chosen.shows.map((show, i) => (
+            <Stub key={show.id} show={show} film={film.title} main={i === 0} />
+          ))}
+        </div>
+      </>
+    );
   return (
     <ul className="grid gap-5">
       {days.map(({ day, shows }, i) => (

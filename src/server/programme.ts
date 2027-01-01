@@ -21,7 +21,7 @@ import { soldCounts, soldSeats } from "./sold";
 /** Days that can be booked, today included. */
 export const DAYS_AHEAD = 7;
 
-const publicFilm = ({ hidden: _, sample: __, imdb: ___, ...film }: FilmRow): Film => film;
+const publicFilm = ({ hidden: _, sample: __, ...film }: FilmRow): Film => film;
 
 /** All films on the site, newest first. */
 export const getFilms = cache(async (): Promise<Film[]> => {

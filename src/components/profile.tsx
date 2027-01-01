@@ -12,6 +12,7 @@ import { rupees } from "@/lib/site";
 import { clock, dayAt, dayName, monthDay, rightNow } from "@/lib/time";
 import { dropOrders, useTickets, type Ticket } from "@/lib/tickets";
 import { GoogleButton } from "./google";
+import { Install } from "./install";
 import { Save } from "./save";
 import { useSite } from "./site";
 
@@ -19,17 +20,17 @@ import { useSite } from "./site";
 export function Profile({
   films,
   playing,
-  problem,
 }: {
   films: Film[];
   /** Films with a show in the next days. */
   playing: string[];
-  problem?: boolean;
 }) {
   const me = useMe();
   const tickets = useTickets();
   const { google, sample } = useSite();
   if (!me || !tickets) return <div className="min-h-[60vh]" />;
+  // Google sends people back with it. Only the browser gets this far, so the page can be built ahead.
+  const problem = new URLSearchParams(location.search).has("problem");
   const { person } = me;
   const today = dayAt(rightNow());
   const valid = tickets.filter(({ gone }) => !gone);
@@ -62,7 +63,7 @@ export function Profile({
           <h1 className="text-[clamp(2rem,1.4rem+3vw,4rem)] font-extrabold tracking-[-0.04em]">
             {person ? `Hello, ${person.name.split(" ")[0]}.` : "Your profile."}
           </h1>
-          <p className="text-soft mt-1 truncate">
+          <p className={`text-soft mt-1 ${person ? "truncate" : ""}`}>
             {person ? person.email : "Saved on this device, without an account."}
           </p>
         </div>
@@ -208,6 +209,8 @@ export function Profile({
           </ul>
         </Part>
       )}
+
+      <Install />
 
       {person && <Account />}
     </>

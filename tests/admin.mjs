@@ -238,6 +238,12 @@ describe("the admin panel", { timeout: 300_000 }, () => {
     const visitor = await (await browser.newContext(phone)).newPage();
     visitor.setDefaultTimeout(15_000);
     const wrong = watch(visitor);
+    // The window that books from every page knows them as well.
+    const { week } = await (await visitor.request.get(`${site}/api/programme`)).json();
+    const here = week.flatMap(({ shows }) =>
+      shows.filter(({ cinema }) => cinema === "galle-fort-cinema"),
+    );
+    assert.equal(here.length, 8);
     await visitor.goto(`${site}/schedule`);
     await visitor.getByRole("button", { name: /Choose another one/ }).click();
     await visitor.getByRole("button", { name: /Galle Fort Cinema/ }).click();

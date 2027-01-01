@@ -24,8 +24,11 @@ export interface Film {
   screen: string;
   seat: string;
   og: string;
+  /** The eleven letters that YouTube gives a video. */
   trailer: string;
   country: string;
+  /** "tt1234567" */
+  imdb: string;
 }
 
 /**

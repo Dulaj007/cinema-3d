@@ -451,8 +451,24 @@
     }
   }
 }
+
+/* The trailer: as wide as the window allows, in front of the dark. */
+@layer components {
+  .screening {
+    inset: 0;
+    margin: auto;
+    width: min(100% - 1.5rem, 72rem, (100dvh - 9rem) * 16 / 9);
+    max-width: none;
+    height: fit-content;
+    background: none;
+    &::backdrop {
+      background: #06040af2;
+    }
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
-  .sheet[open] {
+  .sheet[open],
+  .screening[open] {
     animation: sheet 0.35s var(--ease-soft);
   }
 }

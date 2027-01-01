@@ -128,8 +128,11 @@ Cards and wallets are handled by PayHere. Your card number goes straight to them
 ## The server
 Like every website, the server that sends you these pages sees your internet address for a short time.
 
+## Trailers
+A trailer comes from YouTube. Nothing is loaded from there before you tap the button. After that the rules of YouTube apply, and it can set cookies of its own.
+
 ## Links
-Google Maps, WhatsApp, YouTube and the social networks have rules of their own. They learn about you only when you tap their link.`,
+Google Maps, WhatsApp, IMDb, YouTube and the social networks have rules of their own. They learn about you only when you tap their link.`,
     terms: `## The hall in 3D
 The model follows the real hall as closely as its plan allows. Colours, light and the people in front of you will differ.
 
