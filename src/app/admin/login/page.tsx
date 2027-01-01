@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Form, Submit, Text } from "@/admin/form";
 import { Front } from "@/admin/front";
+import { GoogleButton } from "@/components/google";
+import { hasGoogle } from "@/server/google";
 import { currentAdmin } from "@/server/sessions";
 import { canSetUp, forgetful } from "@/server/setup";
 import { getSite } from "@/server/site";
@@ -9,7 +11,11 @@ import { signIn } from "../actions";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-export default async function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ problem?: string }>;
+}) {
   if (forgetful)
     return (
       <Front
@@ -40,7 +46,7 @@ export default async function Page() {
     );
   if (await currentAdmin()) redirect("/admin");
   if (await canSetUp()) redirect("/admin/setup");
-  const { name } = await getSite();
+  const [{ name }, { problem }] = await Promise.all([getSite(), searchParams]);
   return (
     <Front title="Welcome back" text={`Admin panel of ${name.name}`}>
       <Form action={signIn}>
@@ -53,6 +59,21 @@ export default async function Page() {
         />
         <Submit>Sign in</Submit>
       </Form>
+      {hasGoogle() && (
+        <div className="border-line mt-6 border-t pt-6">
+          <GoogleButton admin />
+          <p className="text-faint mt-3 text-[14px]">
+            For admins whose email address is a Google account.
+          </p>
+        </div>
+      )}
+      {problem && (
+        <p role="alert" className="mt-4 text-[#ff8ba5]">
+          {problem === "stranger"
+            ? "No admin has this email address. Ask the owner to add you."
+            : "Signing in did not work. Please try again."}
+        </p>
+      )}
     </Front>
   );
 }

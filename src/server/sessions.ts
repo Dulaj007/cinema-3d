@@ -12,10 +12,11 @@ const COOKIE = "cinema3d-admin";
 /** Somebody who works at the till every day stays signed in, a forgotten computer does not. */
 const DAYS = 7;
 
-const hash = (token: string) => createHash("sha256").update(token).digest("base64url");
+export const hash = (token: string) =>
+  createHash("sha256").update(token).digest("base64url");
 
 /** "Chrome on Windows", to recognise a device in the list. */
-function device(agent: string) {
+export function device(agent: string) {
   const browser =
     /Edg|OPR|Firefox|Chrome|Safari/
       .exec(agent)?.[0]

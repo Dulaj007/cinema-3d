@@ -4,6 +4,7 @@ import { cache } from "react";
 import { Booking } from "@/components/booking/booking";
 import { clock, monthDay, rightNow, weekday } from "@/lib/time";
 import { waysToPay } from "@/server/orders";
+import { currentPerson } from "@/server/people";
 import { getShow } from "@/server/programme";
 import { book, letGo } from "./actions";
 
@@ -27,9 +28,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function Page({ params }: Props) {
-  const [{ show, film, hall, prices, taken }, ways] = await Promise.all([
+  const [{ show, film, hall, prices, taken }, ways, me] = await Promise.all([
     load((await params).id),
     waysToPay(),
+    currentPerson(),
   ]);
   return (
     <Booking
@@ -41,6 +43,7 @@ export default async function Page({ params }: Props) {
       ways={ways}
       book={book}
       letGo={letGo}
+      known={me && { name: me.name, phone: me.phone, email: me.email }}
       now={rightNow()}
     />
   );

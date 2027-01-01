@@ -1,5 +1,6 @@
 import "server-only";
 import { storage } from "@/db";
+import { hasGoogle } from "./google";
 import { canMail } from "./mail";
 import { payhere } from "./payhere";
 import { SITE_URL } from "./url";
@@ -32,6 +33,14 @@ export const connections = () => [
     keys: ["PAYHERE_MERCHANT_ID", "PAYHERE_MERCHANT_SECRET", "PAYHERE_SANDBOX"],
     steps:
       "Open a merchant account on payhere.lk. There: Integrations, Add Domain, enter the domain of this site, and copy the merchant ID and the secret of that domain. Approving it takes up to a day. To try it first, use an account of sandbox.payhere.lk and set PAYHERE_SANDBOX to true.",
+  },
+  {
+    name: "Google, sign in",
+    on: hasGoogle(),
+    state: hasGoogle() ? "Connected" : "Not connected",
+    text: "Visitors get a profile that is on all their phones, and admins can sign in without a password. Booking works without an account too.",
+    keys: ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"],
+    steps: `Free: open console.cloud.google.com, make a project, then Google Auth Platform, Clients, Create client, Web application. Authorized redirect URI: ${SITE_URL}/api/google/back. Publish the app there, so that everybody can use it.`,
   },
   {
     name: "Resend, emails",

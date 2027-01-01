@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     qualities: [60, 75],
+    // Pictures of people who sign in.
+    remotePatterns: [{ protocol: "https", hostname: "lh3.googleusercontent.com" }],
     // Posters and stills only change together with their file name.
     minimumCacheTTL: 60 * 60 * 24 * 30,
   },
