@@ -172,6 +172,15 @@ describe("the site", { timeout: 600_000 }, () => {
       "the head turns",
     );
     await page.getByRole("button", { name: "Large view" }).click();
+    // It fills the window: no bar lies over it, neither at the top nor at the bottom.
+    const covers = await page.evaluate(() =>
+      [20, innerHeight / 2, innerHeight - 30].every((y) =>
+        document.elementFromPoint(innerWidth / 2, y)?.closest("[data-big]"),
+      ),
+    );
+    assert.ok(covers, "nothing lies over the large view");
+    await page.getByRole("button", { name: "Close the large view" }).click();
+    await page.getByRole("button", { name: "Large view" }).click();
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Large view" }).waitFor();
     assert.deepEqual(problems, []);
