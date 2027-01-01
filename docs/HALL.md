@@ -43,3 +43,7 @@ There is no model file and no 3D library. [`room.ts`](../src/hall/room.ts) build
 - It starts in small pieces, measures how long one picture takes, and lowers its resolution when a phone cannot keep up. On a computer without a graphics card the photograph stays.
 
 After a change of the hall or of a film, run `node tools/stills.mjs` to photograph the hall again.
+
+## Halls that somebody draws
+
+The admin panel has a plan where seats, couple boxes and aisles are drawn with the mouse. [`plan.ts`](../src/hall/plan.ts) turns it into the same kind of layout with sensible distances, so map, seat advice and 3D view work at once. A hall that is measured from a photograph is only more exact.
