@@ -2,9 +2,8 @@
 //   npm run build && npm run test:browser
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { chromium } from "playwright-core";
 import sharp from "sharp";
-import { computer, patience, phone, soon, start, watch } from "./site.mjs";
+import { chrome, computer, patience, phone, soon, start, watch } from "./site.mjs";
 
 const pages = [
   "/",
@@ -27,10 +26,11 @@ let stop;
 
 before(async () => {
   // Like the public demo: without a database every ticket is made on the phone.
-  ({ site, browser, stop } = await start(Number(process.env.PORT ?? 4173), {
-    VERCEL: "1",
-    DATABASE_URL: "",
-  }));
+  ({ site, browser, stop } = await start(
+    Number(process.env.PORT ?? 4173),
+    { VERCEL: "1", DATABASE_URL: "" },
+    { flat: true },
+  ));
 });
 after(() => stop?.());
 
@@ -144,8 +144,10 @@ describe("the site", { timeout: 600_000 }, () => {
     });
 
   it("draws the hall and can be used with the keyboard", async () => {
+    const solid = await chrome();
     const { page, problems, close } = await visit(await tomorrow(), {
       ...computer,
+      from: solid,
       viewport: { width: 900, height: 600 },
       slowly: true,
     });
@@ -188,14 +190,11 @@ describe("the site", { timeout: 600_000 }, () => {
     await page.getByRole("button", { name: "Large view" }).waitFor();
     assert.deepEqual(problems, []);
     await close();
+    await solid.close();
   });
 
   it("sells seats without 3D too", async () => {
-    const flat = await chromium.launch({
-      channel: "chrome",
-      args: ["--disable-gpu", "--disable-3d-apis"],
-    });
-    const { page, close } = await visit(await tomorrow(), { from: flat });
+    const { page, close } = await visit(await tomorrow());
     await hall(page, '[data-hall="flat"]');
     assert.equal(
       await page
@@ -206,7 +205,6 @@ describe("the site", { timeout: 600_000 }, () => {
     await page.getByRole("button", { name: "Continue" }).click();
     await page.getByLabel("Name").waitFor();
     await close();
-    await flat.close();
   });
 
   it("fits on every screen and has no mistakes in it", async () => {
