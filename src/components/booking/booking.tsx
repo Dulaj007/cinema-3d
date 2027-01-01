@@ -24,10 +24,10 @@ import {
 } from "@/lib/extras";
 import {
   MAX_PARTY,
-  around,
   bill,
   change,
   complete,
+  fit,
   lineName,
   people,
   seatNames,
@@ -108,6 +108,7 @@ export function Booking({
   const [picked, setPicked] = useState<Seat[]>(() =>
     together({ adults: 2, children: 0 }, new Set(sold), layout),
   );
+  const [seen, setSeen] = useState("");
   const [basket, setBasket] = useState<Basket>({});
   /** The offer behind a code that somebody has typed. */
   const [coupon, setCoupon] = useState<Offer>();
@@ -174,8 +175,11 @@ export function Booking({
     visit,
   );
   const saved = -(lines.find(({ kind }) => kind === "offer")?.amount ?? 0);
+  /** The seat to look from: the one that was touched last. */
   const first =
-    chosen[Math.floor((chosen.length - 1) / 2)] ?? layout.seats[layout.seats.length >> 1];
+    chosen.find(({ id }) => id === seen) ??
+    chosen[Math.floor((chosen.length - 1) / 2)] ??
+    layout.seats[layout.seats.length >> 1];
   const view = viewFrom(first, layout.screen);
   const yours = useMemo(() => new Set(chosen.map((seat) => seat.id)), [chosen]);
   const missing = count - chosen.length;
@@ -185,10 +189,7 @@ export function Booking({
     const wanted = change(party, who, by);
     if (wanted === party) return;
     setParty(wanted);
-    if (people(wanted) === count) return;
-    // Stay where they are if the row has room, or go to the best place that has.
-    const near = chosen.length ? around(chosen[0], wanted, taken, layout) : [];
-    setPicked(complete(near, wanted) ? near : together(wanted, taken, layout));
+    if (people(wanted) !== count) setPicked(fit(chosen, wanted, taken, layout));
   };
 
   /** Without a database the ticket is made on the phone, and says that it is a sample. */
@@ -363,13 +364,19 @@ export function Booking({
               />
               <button
                 type="button"
-                onClick={() => setPicked(together(party, taken, layout))}
+                onClick={() => {
+                  setSeen("");
+                  setPicked(together(party, taken, layout));
+                }}
                 aria-label="Best seats"
                 className="bg-raised flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-medium hover:bg-[#2c2535]"
               >
                 <Sparkles className="text-glow size-4" aria-hidden /> Best
               </button>
             </div>
+            <p className="text-soft mt-3 text-center text-[14.5px] lg:mt-5">
+              {count > 1 ? "Tap any seats, together or apart." : "Tap any seat."}
+            </p>
             <div
               className="mt-3 w-full self-center lg:mt-6 lg:max-w-[calc((100svh-24rem)*var(--shape))]"
               style={{ "--shape": shapeOf(layout) } as React.CSSProperties}
@@ -378,7 +385,10 @@ export function Booking({
                 layout={layout}
                 taken={taken}
                 chosen={chosen}
-                onTap={(seat) => setPicked(tap(seat, chosen, party, taken, layout))}
+                onTap={(seat) => {
+                  setSeen(seat.id);
+                  setPicked(tap(seat, chosen, party, taken, layout));
+                }}
               />
             </div>
             {lost.length > 0 && (

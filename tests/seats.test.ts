@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MEASURED, viewFrom, type Seat } from "@/hall/layout";
 import { sampleCrowd } from "@/lib/samples";
 import * as seats from "@/lib/seats";
-import { MAX_PARTY, change, complete, seatNames, type Party } from "@/lib/seats";
+import { MAX_PARTY, change, complete, people, seatNames, type Party } from "@/lib/seats";
 import { rupees } from "@/lib/site";
 
 const PRICES = { adult: 800, child: 400, box: 1800 };
@@ -10,6 +10,8 @@ const together = (party: Party, taken: ReadonlySet<string>) =>
   seats.together(party, taken, MEASURED);
 const tap = (at: Seat, chosen: Seat[], party: Party, taken: ReadonlySet<string>) =>
   seats.tap(at, chosen, party, taken, MEASURED);
+const fit = (chosen: Seat[], party: Party, taken: ReadonlySet<string>) =>
+  seats.fit(chosen, party, taken, MEASURED);
 const bill = (chosen: Seat[], party: Party) => seats.bill(chosen, party, PRICES);
 
 const none = new Set<string>();
@@ -40,30 +42,65 @@ describe("choosing seats", () => {
     }
   });
 
-  it("moves the whole group with one tap", () => {
+  it("lets everybody of a group sit somewhere else", () => {
     const party = { adults: 3, children: 0 };
-    const seats = tap(seat("H14"), together(party, none), party, none);
-    expect(ids(seats)).toEqual(["H15", "H14", "H13"]);
+    let chosen = together(party, none);
+    for (const id of ["F4", "H14", "D9"]) {
+      chosen = tap(seat(id), chosen, party, none);
+      // There is never one seat too many, so nobody pays for a seat by mistake.
+      expect(chosen).toHaveLength(3);
+    }
+    expect(ids(chosen)).toEqual(["F4", "H14", "D9"]);
+    // One more tap moves the seat that was chosen first.
+    expect(ids(tap(seat("F5"), chosen, party, none))).toEqual(["H14", "D9", "F5"]);
   });
 
-  it("gives one seat back and fills the gap with the next tap", () => {
+  it("gives one seat back and takes another one with the next tap", () => {
     const party = { adults: 3, children: 0 };
-    const start = tap(seat("H14"), [], party, none);
-    const two = tap(seat("H13"), start, party, none);
-    expect(ids(two)).toEqual(["H15", "H14"]);
+    const start = [seat("H15"), seat("H14"), seat("H13")];
+    const two = tap(seat("H14"), start, party, none);
+    expect(ids(two)).toEqual(["H15", "H13"]);
     expect(complete(two, party)).toBe(false);
     const three = tap(seat("E11"), two, party, none);
-    expect(ids(three)).toEqual(["H15", "H14", "E11"]);
+    expect(ids(three)).toEqual(["H15", "H13", "E11"]);
     expect(complete(three, party)).toBe(true);
+  });
+
+  it("leaves everybody where they are when somebody joins or stays at home", () => {
+    const apart = [seat("F4"), seat("H14")];
+    const three = fit(apart, { adults: 2, children: 1 }, none);
+    expect(ids(three).slice(0, 2)).toEqual(["F4", "H14"]);
+    // The new one sits beside one of them.
+    expect(["F3", "F5", "H13", "H15"]).toContain(three[2].id);
+    expect(ids(fit(three, { adults: 2, children: 0 }, none))).toEqual(["F4", "H14"]);
+  });
+
+  it("finds a seat for everybody as long as there are enough", () => {
+    for (const time of ["10:30", "16:00", "19:30"]) {
+      const taken = sampleCrowd({ id: time, day: "2026-12-27", time }, MEASURED);
+      const free = MEASURED.seats.filter((s) => !s.box && !taken.has(s.id)).length;
+      for (let adults = 1; adults <= MAX_PARTY; adults++) {
+        const party = { adults, children: 0 };
+        const chosen = together(party, taken);
+        expect(chosen).toHaveLength(Math.min(people(party), free));
+        expect(new Set(chosen).size).toBe(chosen.length);
+        expect(chosen.some((s) => taken.has(s.id))).toBe(false);
+      }
+    }
   });
 
   it("sells couple boxes only as a whole", () => {
     const party = { adults: 2, children: 1 };
-    const boxes = tap(seat("B9"), together(party, none), party, none);
-    expect(boxes).toHaveLength(4);
-    expect(new Set(boxes.map((s) => s.box)).size).toBe(2);
-    expect(tap(boxes[0], boxes, party, none)).toHaveLength(2);
-    expect(bill(boxes, party).total).toBe(2 * PRICES.box);
+    const one = tap(seat("B9"), together(party, none), party, none);
+    expect(one).toHaveLength(2);
+    expect(complete(one, party)).toBe(false);
+    const two = tap(seat("B3"), one, party, none);
+    expect(two).toHaveLength(4);
+    expect(new Set(two.map((s) => s.box)).size).toBe(2);
+    expect(tap(two[0], two, party, none)).toHaveLength(2);
+    expect(bill(two, party).total).toBe(2 * PRICES.box);
+    // Back to single seats: no box stays behind.
+    expect(ids(tap(seat("F11"), two, party, none))).toEqual(["F11"]);
   });
 
   it("ignores taps on taken seats", () => {
@@ -71,14 +108,6 @@ describe("choosing seats", () => {
     expect(tap(seat("F13"), start, { adults: 2, children: 0 }, new Set(["F13"]))).toEqual(
       start,
     );
-  });
-
-  it("takes what is free around a seat and asks for the rest", () => {
-    const party = { adults: 3, children: 0 };
-    const taken = new Set(["F10", "F13"]);
-    const two = tap(seat("F12"), together(party, taken), party, taken);
-    expect(ids(two)).toEqual(["F12", "F11"]);
-    expect(complete(two, party)).toBe(false);
   });
 
   it("keeps an adult in every group and stops at the limit", () => {
