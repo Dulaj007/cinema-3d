@@ -1,6 +1,7 @@
 // The admin panel in a real Chrome: from an empty database to a cinema that sells.
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
+import sharp from "sharp";
 import { computer, phone, start, watch } from "./site.mjs";
 
 const KEY = "three-random-words";
@@ -34,6 +35,20 @@ const fill = async (on, values) => {
 const press = (on, name) => on.getByRole("button", { name, exact: true }).click();
 const says = (on, text) =>
   on.locator('[role="status"]', { hasText: text }).last().waitFor();
+
+const colour = (width, height, background) =>
+  sharp({ create: { width, height, channels: 3, background } })
+    .png()
+    .toBuffer();
+const upload = async (label, width, height, background) => {
+  await page.getByLabel(label, { exact: true }).setInputFiles({
+    name: "picture.png",
+    mimeType: "image/png",
+    buffer: await colour(width, height, background),
+  });
+  // The browser makes it smaller first, then shows it.
+  await page.getByRole("button", { name: `Take away: ${label}` }).waitFor();
+};
 
 describe("the admin panel", { timeout: 300_000 }, () => {
   it("belongs to the one who has the setup key, and only once", async () => {
@@ -110,8 +125,103 @@ describe("the admin panel", { timeout: 300_000 }, () => {
     await page.getByRole("heading", { name: "Hello, Kumari" }).waitFor();
   });
 
+  it("adds a film that the site shows right away", async () => {
+    await page.goto(`${site}/admin/films/new`);
+    await press(page, "Add the film");
+    await page.getByText("A film needs a name.").waitFor();
+    await fill(page, {
+      Name: "Rain on the Line",
+      "One line about it": "The last train is late.",
+      Story: "A signalman waits for a train that left in 1974.",
+      Genres: "Mystery, Drama, Mystery",
+      "Length in minutes": "104",
+      "Trailer on YouTube": "https://vimeo.com/1",
+    });
+    await page.getByLabel("Coming soon, day not known yet").check();
+    await upload("Poster", 720, 1080, "#8a3b12");
+    await upload("Still", 1920, 1080, "#8a3b12");
+    await press(page, "Add the film");
+    await page.getByText("This is not the address of a YouTube video.").waitFor();
+    await fill(page, { "Trailer on YouTube": "https://youtu.be/abcdefghijk" });
+    await press(page, "Add the film");
+    await page.waitForURL("**/admin/films/rain-on-the-line?added=1");
+
+    const visitor = await (await browser.newContext(phone)).newPage();
+    const wrong = watch(visitor);
+    await visitor.goto(`${site}/movies/rain-on-the-line`);
+    await visitor.getByRole("heading", { name: "Rain on the Line", level: 1 }).waitFor();
+    await visitor.getByText("Coming soon").first().waitFor();
+    await visitor.goto(`${site}/movies`);
+    await visitor
+      .getByRole("link", { name: /Rain on the Line/ })
+      .first()
+      .waitFor();
+
+    // Hidden films are gone for visitors, but stay in the panel.
+    await page.getByLabel("Visible").uncheck();
+    await press(page, "Save");
+    await says(page, "Saved.");
+    assert.deepEqual(wrong, []);
+    const answer = await visitor.goto(`${site}/movies/rain-on-the-line`);
+    assert.equal(answer.status(), 404);
+    await visitor.context().close();
+
+    await press(page, "Remove this film");
+    await page.waitForURL("**/admin/films");
+    assert.equal(await page.getByText("Rain on the Line").count(), 0);
+  });
+
+  it("gives the site another name, icon and words", async () => {
+    await page.goto(`${site}/admin/site`);
+    await fill(page, { Name: "Regal Kandy" });
+    await upload("Icon", 300, 300, "#2244aa");
+    await press(page, "Save");
+    await says(page, "Saved.");
+    await page.getByRole("link", { name: "Search and sharing" }).click();
+    await fill(page, { Title: "Regal Kandy: films and times" });
+    await press(page, "Save");
+    await says(page, "Saved.");
+    await page.getByRole("link", { name: "Contact" }).click();
+    await fill(page, { Email: "not an address", "Social networks": "Facebook" });
+    await press(page, "Save");
+    await page.getByText("This is not an email address.").waitFor();
+    await page.getByText("Write one on each line").waitFor();
+    await page.getByRole("link", { name: "Front page" }).click();
+    await fill(page, { "Message on top": "Closed on Vesak Poya Day." });
+    await press(page, "Save");
+    await says(page, "Saved.");
+
+    const visitor = await (await browser.newContext(computer)).newPage();
+    await visitor.goto(site);
+    assert.equal(await visitor.title(), "Regal Kandy: films and times");
+    await visitor.getByText("Closed on Vesak Poya Day.").waitFor();
+    await visitor
+      .getByRole("link", { name: /Regal Kandy/ })
+      .first()
+      .waitFor();
+    const icons = await visitor
+      .locator('link[rel="icon"]')
+      .evaluateAll((all) => all.map((link) => link.getAttribute("href")));
+    assert.equal(icons.length, 1);
+    assert.match(icons[0], /^\/media\/.+\.png$/);
+    assert.equal((await visitor.request.get(site + icons[0])).status(), 200);
+    const app = await (await visitor.request.get(`${site}/manifest.webmanifest`)).json();
+    assert.equal(app.name, "Regal Kandy");
+    assert.equal(app.icons[0].src, icons[0]);
+    await visitor.context().close();
+  });
+
   it("fits on a phone and has no mistakes in it", async () => {
-    const paths = ["/admin", "/admin/admins", "/admin/account", "/admin/connections"];
+    const paths = [
+      "/admin",
+      "/admin/films",
+      "/admin/films/new",
+      "/admin/site",
+      "/admin/site?part=home",
+      "/admin/admins",
+      "/admin/account",
+      "/admin/connections",
+    ];
     await page.setViewportSize({ width: 360, height: 740 });
     for (const path of paths) {
       await page.goto(site + path);
