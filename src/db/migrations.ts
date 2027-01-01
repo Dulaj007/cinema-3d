@@ -214,4 +214,14 @@ export const migrations: readonly string[] = [
   alter table orders add column offer text not null default '';
   alter table orders add column served timestamptz;
   `,
+  `
+  create table visits (
+    day text not null,
+    visitor text not null,
+    film text not null default '',
+    step smallint not null,
+    primary key (day, visitor, film, step)
+  );
+  create index visits_visitor on visits (visitor);
+  `,
 ];

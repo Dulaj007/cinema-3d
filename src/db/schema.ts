@@ -8,6 +8,7 @@ import {
   pgTable,
   primaryKey,
   serial,
+  smallint,
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
@@ -247,6 +248,25 @@ export const offers = pgTable("offers", {
   state: text().$type<"open" | "secret" | "off">().notNull().default("open"),
   sample: boolean().notNull().default(false),
 });
+
+/**
+ * How far people get who have said that they may be counted, see lib/steps.ts. The visitor is a
+ * random number, and nothing connects it with a person or an order.
+ */
+export const visits = pgTable(
+  "visits",
+  {
+    day: text().notNull(),
+    visitor: text().notNull(),
+    /** Empty for the visit itself. */
+    film: text().notNull().default(""),
+    step: smallint().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.day, table.visitor, table.film, table.step] }),
+    index("visits_visitor").on(table.visitor),
+  ],
+);
 
 /** Visitors with a profile. They sign in with Google, so there is no password to lose. */
 export const people = pgTable("people", {
