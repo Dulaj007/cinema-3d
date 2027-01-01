@@ -1,5 +1,6 @@
 import {
   boolean,
+  customType,
   doublePrecision,
   index,
   integer,
@@ -16,6 +17,8 @@ const moment = (name?: string) =>
   name
     ? timestamp(name, { withTimezone: true, mode: "date" })
     : timestamp({ withTimezone: true, mode: "date" });
+
+const bytes = customType<{ data: Uint8Array }>({ dataType: () => "bytea" });
 
 /** What the owner can change about the site itself. One row per group, see lib/site.ts. */
 export const settings = pgTable("settings", {
@@ -71,7 +74,7 @@ export const films = pgTable("films", {
   /** Part of addresses: "spider-man-brand-new-day". */
   slug: text().primaryKey(),
   title: text().notNull(),
-  /** First day in the cinema, "2026-12-26". */
+  /** First day in the cinema, "2026-12-26". Empty: coming, but nobody knows when. */
   release: text().notNull(),
   /** Minutes. Missing while the distributor has not said. */
   runtime: integer(),
@@ -155,6 +158,18 @@ export const limits = pgTable("limits", {
   key: text().primaryKey(),
   count: integer().notNull(),
   until: moment().notNull(),
+});
+
+/**
+ * Pictures from the admin panel. They are small and do not change, and in the database they are
+ * part of every backup.
+ */
+export const media = pgTable("media", {
+  /** Made from the content, so the same picture is only kept once. */
+  id: text().primaryKey(),
+  type: text().notNull(),
+  data: bytes().notNull(),
+  created: moment().notNull().defaultNow(),
 });
 
 /** Who changed what in the admin panel. */

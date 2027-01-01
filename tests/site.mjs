@@ -30,6 +30,7 @@ export async function start(port, env = {}) {
         ...process.env,
         DATABASE_URL: "",
         DATA_DIR: data,
+        PAGES_IN_MEMORY: "1",
         NEXT_PUBLIC_SITE_URL: `http://localhost:${port}`,
         ...env,
       },

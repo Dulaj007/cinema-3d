@@ -4,8 +4,8 @@ import Link from "next/link";
 import { Fresh } from "@/components/fresh";
 import { NowShowing } from "@/components/now-showing";
 import { Heading } from "@/components/sections";
-import { picture } from "@/lib/film";
-import { monthDay, rightNow } from "@/lib/time";
+import { opening, picture } from "@/lib/film";
+import { rightNow } from "@/lib/time";
 import { comingAfter, getFilms, getWeek } from "@/server/programme";
 import { getSite } from "@/server/site";
 
@@ -53,7 +53,7 @@ export default async function Page() {
                     className="block text-lg font-bold"
                     style={{ color: film.accent }}
                   >
-                    {monthDay(film.release)}
+                    {opening(film)}
                   </span>
                   <span className="block text-2xl leading-tight font-bold md:text-3xl">
                     {film.title}

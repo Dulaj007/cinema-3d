@@ -1,8 +1,10 @@
+import { monthDay, weekday } from "./time";
+
 /** A film, as the site shows it. */
 export interface Film {
   slug: string;
   title: string;
-  /** First day in the cinema, "2026-12-26". */
+  /** First day in the cinema, "2026-12-26". Empty: coming, but nobody knows when. */
   release: string;
   /** Minutes. Missing while the distributor has not said. */
   runtime: number | null;
@@ -33,3 +35,14 @@ export interface Film {
  */
 export const picture = (film: Film, kind: "poster" | "wide" | "screen" | "seat") =>
   film[kind] || film.wide || film.poster || "/views/hall.webp";
+
+/** Not on yet: it opens later, or nobody knows when. */
+export const isComing = (film: Pick<Film, "release">, day: string) =>
+  !film.release || film.release > day;
+
+/** "28 January", or "Soon". */
+export const opening = (film: Pick<Film, "release">) =>
+  film.release ? monthDay(film.release) : "Soon";
+
+export const openingDay = (film: Pick<Film, "release">) =>
+  film.release ? weekday(film.release) : "";

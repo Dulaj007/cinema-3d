@@ -11,7 +11,7 @@ import {
   type ShowRow,
 } from "@/db/schema";
 import { layoutOf } from "@/hall/layout";
-import type { Film } from "@/lib/film";
+import { isComing, type Film } from "@/lib/film";
 import { sampleCrowd, sampleDay } from "@/lib/samples";
 import { roomFor, showId, weekOf, type Show, type Week } from "@/lib/shows";
 import { addDays, dayAt, moment, timeAt } from "@/lib/time";
@@ -37,9 +37,11 @@ export const getFilms = cache(async (): Promise<Film[]> => {
 export const getFilm = async (slug: string) =>
   (await getFilms()).find((film) => film.slug === slug);
 
-/** Films that open after a day, soonest first. */
+/** Films that open after a day, soonest first. The ones without a date come last. */
 export const comingAfter = (all: Film[], day: string) =>
-  all.filter((film) => film.release > day).reverse();
+  all
+    .filter((film) => isComing(film, day))
+    .sort((a, b) => (a.release || "9").localeCompare(b.release || "9"));
 
 /** The coming days in all cinemas. */
 export const getWeek = cache(async (now: number): Promise<Week> => {

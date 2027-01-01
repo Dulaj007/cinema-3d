@@ -75,7 +75,7 @@ const jobs = [
   })),
 ].filter((job) => !only || job.out.includes(`/${only}/`));
 
-const badge = await sharp("src/app/icon.svg", { density: 144 })
+const badge = await sharp("public/icons/icon.svg", { density: 144 })
   .resize(96, 96)
   .png()
   .toBuffer();
