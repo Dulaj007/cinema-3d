@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Area, Do, Form, Submit } from "@/admin/form";
 import { Badge, Card, Head } from "@/admin/parts";
 import { METHOD, STATUS } from "@/lib/orders";
-import { seatNames } from "@/lib/seats";
+import { lineName, seatNames } from "@/lib/seats";
 import { rupees, tel } from "@/lib/site";
 import { clock, dayAt, monthDay, timeAt, weekday } from "@/lib/time";
 import { canMail } from "@/server/mail";
@@ -26,6 +26,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const starts = show.starts.getTime();
   const { label, tone } = STATUS[order.status];
   const live = ["held", "booked", "paid"].includes(order.status);
+  const food = order.lines.some(({ kind }) => kind === "food");
   const values = { id: order.id };
   const facts: [string, React.ReactNode][] = [
     ["Film", film.title],
@@ -46,6 +47,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         `${moment(order.paid)}, ${METHOD[order.method].toLowerCase()}${order.payment && ` (${order.payment})`}`,
     ],
     ["Came in", order.used && moment(order.used)],
+    [
+      "Food",
+      food &&
+        (order.served ? `Handed out, ${moment(order.served)}` : "Not handed out yet"),
+    ],
   ];
   return (
     <>
@@ -73,11 +79,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               ))}
           </dl>
           <ul className="border-line mt-6 grid gap-1.5 border-t pt-5">
-            {order.lines.map((line) => (
-              <li key={line.label} className="text-soft flex justify-between">
-                <span>
-                  {line.count} {line.label}
-                </span>
+            {order.lines.map((line, i) => (
+              <li key={i} className="text-soft flex justify-between gap-4">
+                <span>{lineName(line)}</span>
                 <span className="tabular-nums">{rupees(line.amount)}</span>
               </li>
             ))}
@@ -107,6 +111,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   sure={`Have you paid back ${rupees(order.total)}?`}
                 >
                   {rupees(order.total)} are paid back
+                </Do>
+              )}
+              {food && live && order.status !== "held" && (
+                <Do
+                  action={changeOrder}
+                  values={{ ...values, do: order.served ? "unserved" : "served" }}
+                >
+                  {order.served ? "The food is still here" : "Food handed out"}
                 </Do>
               )}
               {order.used && (

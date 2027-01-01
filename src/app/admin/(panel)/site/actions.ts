@@ -3,7 +3,7 @@
 import { isEmail, reader, type State } from "@/admin/state";
 import { and, eq, inArray, notInArray } from "drizzle-orm";
 import { db } from "@/db";
-import { cinemas, films, halls, settings, shows } from "@/db/schema";
+import { cinemas, films, foods, halls, offers, settings, shows } from "@/db/schema";
 import { links, questions, type Site } from "@/lib/site";
 import { changed } from "@/server/changed";
 import { readPicture, savePreview, saveSign } from "@/server/pictures";
@@ -97,6 +97,8 @@ export async function saveHome(_: State, data: FormData): Promise<State> {
     nowText: text("nowText", 300),
     hallTitle: text("hallTitle", 60),
     hallText: text("hallText", 300),
+    foodTitle: text("foodTitle", 60),
+    foodText: text("foodText", 300),
     soonTitle: text("soonTitle", 60),
     soonText: text("soonText", 300),
     visitTitle: text("visitTitle", 60),
@@ -153,6 +155,8 @@ export async function removeSamples(): Promise<State> {
   const database = await db();
   await database.transaction(async (tx) => {
     await tx.delete(shows).where(eq(shows.sample, true));
+    await tx.delete(foods).where(eq(foods.sample, true));
+    await tx.delete(offers).where(eq(offers.sample, true));
     const used = tx.select({ film: shows.film }).from(shows);
     await tx
       .delete(films)
