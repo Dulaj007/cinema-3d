@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarPlus, MapPin, Share2, Trash2 } from "lucide-react";
+import { CalendarPlus, MapPin, Popcorn, Share2, Trash2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
@@ -92,6 +92,19 @@ export function TicketCard({ ticket, fresh }: { ticket: Ticket; fresh?: boolean 
             />
           </div>
         </div>
+        {ticket.food && !ticket.gone && (
+          <p className="flex items-start gap-3 px-6 pb-5 text-[15px] leading-snug">
+            <Popcorn className="mt-0.5 size-5 shrink-0 text-[#b3441c]" aria-hidden />
+            <span>
+              <strong className="font-semibold">{ticket.food}</strong>
+              <span className="block text-[14px] text-[#65565c]">
+                {ticket.served
+                  ? "You have it already."
+                  : "At the counter, with this code."}
+              </span>
+            </span>
+          </p>
+        )}
         <div className="flex items-center gap-5 border-t-2 border-dashed border-[#d9ccc0] px-6 py-5">
           <svg
             viewBox={`-1 -1 ${QR_SIZE + 2} ${QR_SIZE + 2}`}

@@ -1,7 +1,7 @@
 "use client";
 
 import { Banknote, CreditCard, FlaskConical, Gift, Store } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import type { BookAnswer } from "@/app/book/[id]/actions";
 import { useSite } from "@/components/site";
 import { isMobile } from "@/lib/phone";
@@ -45,9 +45,12 @@ export function Details({
   known,
   till,
   onDone,
+  children,
 }: {
   ways: Way[];
   total: number;
+  /** Between the name and the payment. */
+  children?: ReactNode;
   known?: Partial<Person>;
   till?: boolean;
   onDone: (person: Person) => Promise<BookAnswer | void>;
@@ -127,16 +130,18 @@ export function Details({
   const label =
     way === "phone"
       ? "Make my sample ticket"
-      : way === "counter"
+      : way === "counter" && total
         ? "Reserve my seats"
         : till
           ? way === "free"
             ? "Make the ticket"
             : `${rupees(total)} received`
-          : `Pay ${rupees(total)}`;
+          : total
+            ? `Pay ${rupees(total)}`
+            : "Get my tickets";
 
   return (
-    <form ref={form} onSubmit={submit} noValidate className="max-w-md">
+    <form ref={form} onSubmit={submit} noValidate className="max-w-md min-w-0">
       <h1 className="text-4xl md:text-5xl">
         {till ? "Sell at the counter" : "Who is coming?"}
       </h1>
@@ -168,7 +173,8 @@ export function Details({
           </div>
         ))}
       </div>
-      {choices.length > 0 && (
+      {children}
+      {choices.length > 0 && (total > 0 || till) && (
         <fieldset className="mt-7">
           <legend className="mb-2 text-[15px] font-medium">How do you pay?</legend>
           <div className="grid gap-2">
