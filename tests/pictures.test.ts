@@ -1,7 +1,10 @@
 import { existsSync, statSync } from "node:fs";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { films, picture } from "@/data/films";
+import { sampleFilms } from "@/data/samples";
+import { picture, type Film } from "@/lib/film";
+
+const films = sampleFilms as Film[];
 
 const file = (path: string) => `public${path}`;
 
@@ -17,7 +20,7 @@ describe("pictures", () => {
       const { width, height } = await sharp(file(picture(film, "screen"))).metadata();
       // The screen of the hall is 2.31 times as wide as high.
       expect(width / height).toBeCloseTo(2.31, 1);
-      const og = await sharp(file(`/films/${film.slug}/og.jpg`)).metadata();
+      const og = await sharp(file(film.og)).metadata();
       expect([og.width, og.height]).toEqual([1200, 630]);
     },
   );

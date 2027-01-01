@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { SEAT_BY_ID, viewFrom } from "@/hall/layout";
+import { MEASURED, viewFrom } from "@/hall/layout";
 import { HallPlan } from "./hall-plan";
 
 /** Pictures of the measured hall, drawn by tools/stills.mjs from exactly these seats. */
@@ -33,7 +33,7 @@ export function HallViews() {
   const [index, setIndex] = useState(1);
   const [seen, setSeen] = useState([1]);
   const spot = spots[index];
-  const view = viewFrom(SEAT_BY_ID.get(spot.seat)!);
+  const view = viewFrom(MEASURED.byId.get(spot.seat)!, MEASURED.screen);
   const pick = (i: number) => {
     setIndex(i);
     if (!seen.includes(i)) setSeen([...seen, i]);
@@ -58,6 +58,7 @@ export function HallViews() {
           ) : null,
         )}
         <HallPlan
+          layout={MEASURED}
           seats={[spot.seat]}
           className="absolute right-3 bottom-3 h-28 rounded-xl bg-[#0c0a0fc4] p-2 md:right-6 md:bottom-6 md:h-48 md:p-3"
         />

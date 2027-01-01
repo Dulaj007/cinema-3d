@@ -3,19 +3,36 @@
 import { ArrowRight, Pause, Play } from "lucide-react";
 import Image, { getImageProps } from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { picture, type Film } from "@/data/films";
-import { isOver, type Show } from "@/lib/shows";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { picture, type Film } from "@/lib/film";
+import { isOver, type Show, type Week } from "@/lib/shows";
 import { dayAt, dayName, length, monthDay } from "@/lib/time";
+import { useWeek } from "./site";
 import { Stub, useNow } from "./time";
 
-export interface Slide {
+interface Slide {
   film: Film;
   /** Next shows, soonest first. Empty for a film that is not out yet. */
   shows: Show[];
 }
 
 const SECONDS = 8;
+
+/** The films of the week, newest first, or the ones that open next. */
+function slidesOf(week: Week, films: Film[], now: number): Slide[] {
+  const shows = week.flatMap((entry) => entry.shows).filter((show) => !isOver(show, now));
+  const today = week[0].day;
+  const playing = films
+    .filter((film) => shows.some((show) => show.film === film.slug))
+    .sort((a, b) => Number(a.release > today) - Number(b.release > today));
+  const shown = playing.length
+    ? playing
+    : films.filter((film) => film.release > today).reverse();
+  return shown.slice(0, 4).map((film) => ({
+    film,
+    shows: shows.filter((show) => show.film === film.slug).slice(0, 6),
+  }));
+}
 
 /** The still on wide screens, the poster on phones. The browser only loads one of them. */
 function Backdrop({ film, first }: { film: Film; first: boolean }) {
@@ -51,16 +68,24 @@ function Backdrop({ film, first }: { film: Film; first: boolean }) {
   );
 }
 
-export function Hero({ slides, now: server }: { slides: Slide[]; now: number }) {
+export function Hero({
+  week: all,
+  films,
+  now: server,
+}: {
+  week: Week;
+  films: Film[];
+  now: number;
+}) {
   const now = useNow(server);
-  const [index, setIndex] = useState(0);
+  const week = useWeek(all);
+  const slides = useMemo(() => slidesOf(week, films, server), [week, films, server]);
+  const [at, setIndex] = useState(0);
+  const index = Math.min(at, Math.max(0, slides.length - 1));
   const [seen, setSeen] = useState(1);
   const [paused, setPaused] = useState(false);
   const [resting, setResting] = useState(false);
   const touch = useRef(0);
-  const { film, shows } = slides[index];
-  const next = slides[(index + 1) % slides.length].film;
-  const open = shows.filter((show) => !isOver(show, now)).slice(0, 3);
   const today = dayAt(now);
 
   const go = (to: number) => {
@@ -78,6 +103,10 @@ export function Hero({ slides, now: server }: { slides: Slide[]; now: number }) 
     return () => document.removeEventListener("visibilitychange", rest);
   }, []);
 
+  if (!slides.length) return <h1 className="sr-only">Films and times</h1>;
+  const { film, shows } = slides[index];
+  const next = slides[(index + 1) % slides.length].film;
+  const open = shows.filter((show) => !isOver(show, now)).slice(0, 3);
   const stop = paused || resting;
   return (
     <section

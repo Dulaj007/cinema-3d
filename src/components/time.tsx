@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { roomLeft, type Show } from "@/lib/shows";
+import type { Show } from "@/lib/shows";
 import { clock } from "@/lib/time";
 
 /**
@@ -32,13 +32,16 @@ export function Stub({
   when?: string;
   /** The one that most people want. */ main?: boolean;
 }) {
-  const room = roomLeft(show);
+  const { room } = show;
+  const kind = [show.language, show.format !== "2D" && show.format]
+    .filter(Boolean)
+    .join(" ");
   const note =
     room === "full"
       ? "Sold out"
       : room === "few"
-        ? `${show.language}, few left`
-        : show.language;
+        ? [kind, "few left"].filter(Boolean).join(", ")
+        : kind || "Seats free";
   const text = (
     <>
       <span className="font-display text-[17px] font-bold tabular-nums">

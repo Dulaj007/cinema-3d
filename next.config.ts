@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Brings files of its own that have to stay where they are.
+  serverExternalPackages: ["@electric-sql/pglite"],
   // Prepared pages contain show times. After a day without visitors they are built again first.
   expireTime: 60 * 60 * 24,
   images: {
@@ -11,10 +13,9 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 60 * 60 * 24 * 30,
   },
   turbopack: { rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } } },
-  // Addresses of the first version. There is one hall and there are no offers or accounts.
+  // Addresses of the first version.
   redirects: async () => [
     { source: "/screens/:path*", destination: "/hall", permanent: true },
-    { source: "/offers/:path*", destination: "/#prices", permanent: true },
     { source: "/events/:path*", destination: "/", permanent: true },
     { source: "/account/:path*", destination: "/tickets", permanent: true },
     { source: "/login", destination: "/tickets", permanent: true },

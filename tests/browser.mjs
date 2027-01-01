@@ -313,7 +313,7 @@ describe("the site", { timeout: 600_000 }, () => {
       for (const [, json] of html.matchAll(
         /<script type="application\/ld\+json">(.*?)<\/script>/gs,
       ))
-        assert.ok(!JSON.parse(json)["@graph"], "sample times are not events");
+        assert.ok(!json.includes("ScreeningEvent"), "sample times are not events");
     }
     const map = await (await fetch(`${site}/sitemap.xml`)).text();
     for (const [, address] of map.matchAll(/<loc>(.*?)<\/loc>/g))
@@ -342,12 +342,11 @@ describe("the site", { timeout: 600_000 }, () => {
       return `${response.status} ${response.headers.get("location") ?? ""}`.trim();
     };
     assert.equal(await where("/screens/standard"), "308 /hall");
-    assert.equal(await where("/offers"), "308 /#prices");
     assert.equal(await where("/contact"), "308 /visit");
     for (const path of [
       "/movies/nothing",
       "/book/nothing",
-      "/book/2020-01-01-0000",
+      "/book/misty-lite-1-20200101-0000",
       "/nothing",
     ])
       assert.equal(await where(path), "404", path);

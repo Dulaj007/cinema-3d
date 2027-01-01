@@ -21,8 +21,8 @@ function scan(text: string) {
 describe("the ticket", () => {
   it("has a QR code that a scanner can read", () => {
     for (const text of [
-      "ML-7KQ2X 2026-12-27 16:00",
-      "SAMPLE ML-ABCDE 2027-01-01 10:30",
+      "C3-7KQ2X 2026-12-27 16:00",
+      "SAMPLE C3-ABCDE 2027-01-01 10:30",
       "x",
       "Misty Lite, Nawalapitiya. Fifty-three characters....",
     ])
@@ -31,17 +31,24 @@ describe("the ticket", () => {
 
   it("makes a calendar entry in the right time zone", () => {
     const text = calendar({
-      id: "ML-1",
+      id: "C3-1",
       title: "King; the film, at Misty Lite",
       note: "Seats F11\nTicket",
       start: moment("2026-12-27", "16:00"),
       end: moment("2026-12-27", "19:27"),
+      cinema: {
+        name: "Misty Lite",
+        address: ["3rd floor", "Nawalapitiya"],
+        lat: 7.01,
+        lng: 80.49,
+      },
     });
     const lines = text.split("\r\n");
     expect(lines).toContain("DTSTART:20261227T103000Z");
     expect(lines).toContain("DTEND:20261227T135700Z");
     expect(lines).toContain("SUMMARY:King\\; the film\\, at Misty Lite");
     expect(lines).toContain("DESCRIPTION:Seats F11\\nTicket");
+    expect(lines).toContain("LOCATION:Misty Lite\\, 3rd floor\\, Nawalapitiya");
     expect(text).not.toMatch(/[^\r]\n/);
   });
 

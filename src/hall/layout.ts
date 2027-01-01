@@ -1,8 +1,6 @@
 /**
- * The one hall of the cinema, in metres.
- *
- * Measured from a photograph of the hall: the ceiling tiles (61 cm) give the scale, the
- * numbers on 60 seats give the position of every row. docs/HALL.md explains how.
+ * Halls, in metres. A hall is kept as a short plan, and everything else follows from it: where
+ * the seats are, how well somebody sees from them, and the walls around.
  *
  * x: to the right for somebody who looks at the screen, 0 is the middle of the hall
  * y: up, 0 is the floor under the first row
@@ -28,12 +26,53 @@ export interface Seat {
 
 export type Point = [x: number, y: number, z: number];
 
-export const SCREEN = {
+export interface Screen {
+  width: number;
+  height: number;
+  bottom: number;
+  top: number;
+  /** How far the middle is behind the edges. */
+  curve: number;
+}
+
+export interface Row {
+  name: string;
+  kind: SeatKind;
+  y: number;
+  z: number;
+  /** Where the letter of the row stands on a map: in the aisle. */
+  label: number;
+}
+
+/** How a hall is kept in the database. */
+export interface Plan {
+  /** The hall of the first cinema, measured from a photograph (docs/HALL.md). */
+  model: "measured";
+}
+
+export interface Layout {
+  plan: Plan;
+  /** Front row first, each row from left to right. */
+  seats: readonly Seat[];
+  byId: ReadonlyMap<string, Seat>;
+  rows: readonly Row[];
+  /** Seats in one row without an aisle or a wall between them. */
+  blocks: readonly (readonly Seat[])[];
+  screen: Screen;
+  /** Half the width of the floor. */
+  wall: number;
+}
+
+/*
+ * The measured hall. The ceiling tiles (61 cm) give the scale, the numbers on 60 seats give the
+ * position of every row.
+ */
+export const SCREEN: Screen = {
   width: 11.7,
   height: 5.06,
   bottom: 1.7,
   top: 6.76,
-  /** How far the middle is behind the edges. */ curve: 0.6,
+  curve: 0.6,
 };
 export const HALL = {
   /** Faces of the pillars, and of the wall between them. */
@@ -128,12 +167,6 @@ function buildSeats(): Seat[] {
 }
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
-/** All 210 seats, front row first, each row from left to right. */
-export const SEATS: readonly Seat[] = buildSeats();
-export const SEAT_BY_ID: ReadonlyMap<string, Seat> = new Map(
-  SEATS.map((seat) => [seat.id, seat]),
-);
-
 export function eyeOf(seat: Seat): Point {
   return [seat.x, round(seat.y + EYE.up), round(seat.z - EYE.forward)];
 }
@@ -155,12 +188,12 @@ export interface View {
 const degrees = (radians: number) => (radians * 180) / Math.PI;
 
 /** How well somebody sees from a seat, from nothing but the angles. */
-export function viewFrom(seat: Seat): View {
+export function viewFrom(seat: Seat, screen: Screen): View {
   const [x, y, z] = eyeOf(seat);
-  const half = SCREEN.width / 2;
+  const half = screen.width / 2;
   const width = degrees(Math.atan((half - x) / z) + Math.atan((half + x) / z));
-  const depth = z + SCREEN.curve;
-  const up = degrees(Math.atan((SCREEN.top - y) / Math.hypot(depth, x)));
+  const depth = z + screen.curve;
+  const up = degrees(Math.atan((screen.top - y) / Math.hypot(depth, x)));
   const side = degrees(Math.atan(Math.abs(x) / depth));
   // Projectionists aim for a screen that fills 40 to 55 degrees and an upper edge below 30.
   const size = width > 52 ? (width - 52) / 45 : width < 40 ? (40 - width) / 40 : 0;
@@ -176,7 +209,7 @@ export function viewFrom(seat: Seat): View {
           ? "From the side"
           : "Good view";
   return {
-    distance: Math.hypot(depth, x, (SCREEN.top + SCREEN.bottom) / 2 - y),
+    distance: Math.hypot(depth, x, (screen.top + screen.bottom) / 2 - y),
     width,
     up,
     side,
@@ -186,9 +219,9 @@ export function viewFrom(seat: Seat): View {
 }
 
 /** Seats in one row without an aisle or a wall between them. */
-export const BLOCKS: readonly (readonly Seat[])[] = (() => {
+function blocksOf(seats: readonly Seat[]): Seat[][] {
   const blocks: Seat[][] = [];
-  for (const seat of SEATS) {
+  for (const seat of seats) {
     const block = blocks.at(-1);
     const last = block?.at(-1);
     if (
@@ -202,4 +235,36 @@ export const BLOCKS: readonly (readonly Seat[])[] = (() => {
     else blocks.push([seat]);
   }
   return blocks;
-})();
+}
+
+function layout(
+  plan: Plan,
+  seats: Seat[],
+  rest: Pick<Layout, "screen" | "wall">,
+  label: (row: string, kind: SeatKind) => number,
+): Layout {
+  const rows = new Map<string, Row>();
+  for (const { row, kind, y, z } of seats)
+    if (!rows.has(row)) rows.set(row, { name: row, kind, y, z, label: label(row, kind) });
+  return {
+    plan,
+    seats,
+    byId: new Map(seats.map((seat) => [seat.id, seat])),
+    rows: [...rows.values()],
+    blocks: blocksOf(seats),
+    ...rest,
+  };
+}
+
+/** The measured hall: 210 seats. */
+export const MEASURED: Layout = layout(
+  { model: "measured" },
+  buildSeats(),
+  { screen: SCREEN, wall: HALL.wall },
+  (_, kind) => (kind === "box" ? 0.86 : 1.265),
+);
+
+/** The hall that a plan describes. */
+export function layoutOf(_plan: Plan): Layout {
+  return MEASURED;
+}

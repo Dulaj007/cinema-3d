@@ -4,26 +4,25 @@ import Link from "next/link";
 import { Fresh } from "@/components/fresh";
 import { NowShowing } from "@/components/now-showing";
 import { Heading } from "@/components/sections";
-import { cinema } from "@/data/cinema";
-import { filmBySlug, picture, type Film } from "@/data/films";
-import { comingAfter, programme } from "@/lib/shows";
+import { picture } from "@/lib/film";
 import { monthDay, rightNow } from "@/lib/time";
+import { comingAfter, getFilms, getWeek } from "@/server/programme";
+import { getSite } from "@/server/site";
 
 export const revalidate = 600;
-export const metadata: Metadata = {
-  title: "Films now and soon",
-  description: `Films that are on at ${cinema.name} in ${cinema.town}, and the ones that open next.`,
-  alternates: { canonical: "/movies" },
-};
 
-export default function Page() {
+export async function generateMetadata(): Promise<Metadata> {
+  const { name } = await getSite();
+  return {
+    title: "Films now and soon",
+    description: `Films that are on at ${name.name}, and the ones that open next.`,
+    alternates: { canonical: "/movies" },
+  };
+}
+
+export default async function Page() {
   const now = rightNow();
-  const week = programme(now);
-  const films = [
-    ...new Set(week.flatMap((entry) => entry.shows.map((show) => show.film))),
-  ]
-    .map((slug) => filmBySlug(slug) as Film)
-    .sort((a, b) => b.release.localeCompare(a.release));
+  const [films, week] = await Promise.all([getFilms(), getWeek(now)]);
   return (
     <div className="wrap pt-10 md:pt-16">
       <Fresh built={now} />
@@ -34,7 +33,7 @@ export default function Page() {
       <section id="soon" className="pt-24 md:pt-32">
         <Heading title="Coming soon" />
         <ul className="mt-8 grid gap-4 md:grid-cols-2 md:gap-5">
-          {comingAfter(week[0].day).map((film) => (
+          {comingAfter(films, week[0].day).map((film) => (
             <li key={film.slug}>
               <Link
                 href={`/movies/${film.slug}`}

@@ -1,4 +1,4 @@
-import { BOXES, BOX_ROWS, HALL, SCREEN, SEATS, SEAT_ROWS, type Seat } from "./layout";
+import { BOXES, BOX_ROWS, HALL, MEASURED, SCREEN, SEAT_ROWS, type Seat } from "./layout";
 import { Builder, type Mesh, type Vec } from "./mesh";
 
 /** What a surface is made of. The numbers are the same in shader.ts. */
@@ -28,7 +28,7 @@ const PILLARS = [0, 1, 2, 3, 4, 5].map((n) => 3.8 + 3.04 * n);
 /** Height of the ledge with the lights, of the red band above it and of the big panels. */
 const Y = { ledge: 3.12, band: 3.53, panel: 4.13, cornice: 7.3 };
 
-const seatRow = (row: string) => SEATS.find((seat) => seat.row === row)!;
+const seatRow = (row: string) => MEASURED.seats.find((seat) => seat.row === row)!;
 
 /** Everything that never moves: walls, floor, ceiling, screen, couple boxes. */
 export function buildRoom(): Mesh {
@@ -520,7 +520,7 @@ export function buildLabels(): Label[] {
       up: [0, 0.045, 0.008],
       yellow: false,
     });
-  for (const seat of SEATS) if (seat.kind === "seat") add(seat);
+  for (const seat of MEASURED.seats) if (seat.kind === "seat") add(seat);
   for (const row of BOX_ROWS as ("A" | "B")[]) {
     const { wall, floor } = BOXES.rows[row];
     const two = (n: number) => String(n).padStart(2, "0");

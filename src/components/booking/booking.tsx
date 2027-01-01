@@ -7,12 +7,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { HallView } from "@/components/hall-view";
 import { Legend, SeatMap } from "@/components/seat-map";
+import { useSite } from "@/components/site";
 import { useNow } from "@/components/time";
-import { MAX_PARTY, PREVIEW, rupees } from "@/data/cinema";
-import { picture, type Film } from "@/data/films";
-import { SEAT_BY_ID, viewFrom, type Seat } from "@/hall/layout";
+import type { Prices } from "@/db/schema";
+import { picture, type Film } from "@/lib/film";
+import { layoutOf, viewFrom, type Plan, type Seat } from "@/hall/layout";
 import { isMobile } from "@/lib/phone";
 import {
+  MAX_PARTY,
   around,
   bill,
   change,
@@ -23,7 +25,8 @@ import {
   together,
   type Party,
 } from "@/lib/seats";
-import { isOver, takenSeats, type Show } from "@/lib/shows";
+import { isOver, type Show } from "@/lib/shows";
+import { rupees } from "@/lib/site";
 import { keepTicket, newCode, useTickets } from "@/lib/tickets";
 import { clock, dayAt, dayName } from "@/lib/time";
 
@@ -31,26 +34,36 @@ import { clock, dayAt, dayName } from "@/lib/time";
 export function Booking({
   show,
   film,
+  hall,
+  prices,
+  sold,
   now: server,
 }: {
   show: Show;
   film: Film;
+  hall: { name: string; plan: Plan };
+  prices: Prices;
+  /** Seats that somebody else has. */
+  sold: string[];
   now: number;
 }) {
   const router = useRouter();
   const now = useNow(server);
   const tickets = useTickets();
+  const { sample, cinemas } = useSite();
+  const cinema = cinemas.find(({ id }) => id === show.cinema) ?? cinemas[0];
+  const layout = layoutOf(hall.plan);
   const taken = useMemo(() => {
-    const set = takenSeats(show);
+    const set = new Set(sold);
     for (const ticket of tickets ?? [])
       if (ticket.show === show.id) ticket.seats.forEach((id) => set.add(id));
     return set;
-  }, [show, tickets]);
+  }, [show, sold, tickets]);
 
   const [party, setParty] = useState<Party>({ adults: 2, children: 0 });
   // Two good seats are chosen already, so the fastest booking is a single tap.
   const [picked, setPicked] = useState<Seat[]>(() =>
-    together({ adults: 2, children: 0 }, takenSeats(show)),
+    together({ adults: 2, children: 0 }, new Set(sold), layout),
   );
   const [step, setStep] = useState<"seats" | "name">("seats");
   const [done, setDone] = useState(false);
@@ -76,9 +89,10 @@ export function Booking({
 
   const count = people(party);
   const ready = complete(chosen, party);
-  const { lines, total } = bill(chosen, party);
-  const first = chosen[Math.floor((chosen.length - 1) / 2)] ?? SEAT_BY_ID.get("F12")!;
-  const view = viewFrom(first);
+  const { lines, total } = bill(chosen, party, prices);
+  const first =
+    chosen[Math.floor((chosen.length - 1) / 2)] ?? layout.seats[layout.seats.length >> 1];
+  const view = viewFrom(first, layout.screen);
   const yours = useMemo(() => new Set(chosen.map((seat) => seat.id)), [chosen]);
   const missing = count - chosen.length;
   const when = `${dayName(show.day, dayAt(now))}, ${clock(show.time)}`;
@@ -89,8 +103,8 @@ export function Booking({
     setParty(wanted);
     if (people(wanted) === count) return;
     // Stay where they are if the row has room, or go to the best place that has.
-    const near = chosen.length ? around(chosen[0], wanted, taken) : [];
-    setPicked(complete(near, wanted) ? near : together(wanted, taken));
+    const near = chosen.length ? around(chosen[0], wanted, taken, layout) : [];
+    setPicked(complete(near, wanted) ? near : together(wanted, taken, layout));
   };
 
   function finish(name: string) {
@@ -99,7 +113,17 @@ export function Booking({
     keepTicket({
       code,
       show: show.id,
-      film: film.slug,
+      film: {
+        slug: film.slug,
+        title: film.title,
+        wide: picture(film, "wide"),
+        accent: film.accent,
+        focus: film.focus,
+      },
+      cinema,
+      hall: hall.name,
+      plan: hall.plan,
+      sample,
       day: show.day,
       time: show.time,
       ends: show.ends,
@@ -154,6 +178,7 @@ export function Booking({
           <div className="sticky top-14 z-20 lg:static">
             <HallView
               film={film}
+              layout={layout}
               seat={first}
               taken={taken}
               yours={yours}
@@ -189,7 +214,7 @@ export function Booking({
               />
               <button
                 type="button"
-                onClick={() => setPicked(together(party, taken))}
+                onClick={() => setPicked(together(party, taken, layout))}
                 aria-label="Best seats"
                 className="bg-raised flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-medium hover:bg-[#2c2535]"
               >
@@ -198,9 +223,10 @@ export function Booking({
             </div>
             <div className="mt-3 w-full self-center lg:mt-6 lg:max-w-[calc((100svh-24rem)*1.14)]">
               <SeatMap
+                layout={layout}
                 taken={taken}
                 chosen={chosen}
-                onTap={(seat) => setPicked(tap(seat, chosen, party, taken))}
+                onTap={(seat) => setPicked(tap(seat, chosen, party, taken, layout))}
               />
             </div>
             <div className="mt-3 lg:mt-5">
@@ -269,6 +295,7 @@ function Shell({
   onBack?: () => void;
   children: ReactNode;
 }) {
+  const { sample } = useSite();
   const back =
     "grid size-11 shrink-0 place-content-center rounded-full text-soft hover:text-text";
   return (
@@ -303,9 +330,9 @@ function Shell({
             {when}, {language}
           </span>
         </p>
-        {PREVIEW && (
+        {sample && (
           <span className="bg-raised text-soft mr-2 rounded-md px-2 py-1 text-xs">
-            Preview
+            Demo
           </span>
         )}
       </header>
@@ -365,6 +392,7 @@ function Stepper({
 }
 
 function NameForm({ onDone }: { onDone: (name: string) => void }) {
+  const { sample } = useSite();
   const [errors, setErrors] = useState<{ name?: string; phone?: string }>({});
   const form = useRef<HTMLFormElement>(null);
 
@@ -430,12 +458,12 @@ function NameForm({ onDone }: { onDone: (name: string) => void }) {
         ))}
       </div>
       <button type="submit" className="cta mt-7 w-full">
-        {PREVIEW ? "Make my sample ticket" : "Book"}
+        {sample ? "Make my sample ticket" : "Book"}
       </button>
-      {PREVIEW && (
+      {sample && (
         <p className="text-soft mt-4 text-[14.5px] leading-relaxed">
-          This is a preview. Nothing is paid or reserved, and your details do not leave
-          this phone.
+          This is a demo. Nothing is paid or reserved, and your details do not leave this
+          phone.
         </p>
       )}
     </form>

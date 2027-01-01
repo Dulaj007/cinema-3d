@@ -4,29 +4,32 @@ import { CalendarPlus, MapPin, Share2, Trash2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { PREVIEW, SITE_URL, cinema, rupees } from "@/data/cinema";
-import { filmBySlug, picture } from "@/data/films";
+import { layoutOf } from "@/hall/layout";
 import { saveCalendar } from "@/lib/ics";
 import { QR_SIZE, qrPath } from "@/lib/qr";
 import { seatNames } from "@/lib/seats";
+import { rupees } from "@/lib/site";
 import { dropTicket, useTickets, type Ticket } from "@/lib/tickets";
 import { clock, dayAt, moment, monthDay, rightNow, weekday } from "@/lib/time";
 import { HallPlan } from "./hall-plan";
 
 export function TicketCard({ ticket, fresh }: { ticket: Ticket; fresh?: boolean }) {
-  const film = filmBySlug(ticket.film);
+  const { film, cinema, sample } = ticket;
   const card = useRef<HTMLElement>(null);
   useEffect(() => {
     if (fresh) card.current?.focus({ preventScroll: true });
   }, [fresh]);
-  if (!film) return null;
 
   const start = moment(ticket.day, ticket.time);
   const end = moment(ticket.day, ticket.ends);
   const seats = `${ticket.seats.length === 1 ? "Seat" : "Seats"} ${seatNames(ticket.seats.map((id) => ({ id })))}`;
-  const text = `${film.title}, ${weekday(ticket.day)} ${monthDay(ticket.day)} at ${clock(ticket.time)}. ${seats}, ${cinema.name}, ${cinema.town}.`;
+  const text = `${film.title}, ${weekday(ticket.day)} ${monthDay(ticket.day)} at ${clock(ticket.time)}. ${seats}, ${[ticket.hall, cinema.name].join(", ")}.`;
   const share = async () => {
-    const data = { title: film.title, text, url: `${SITE_URL}/movies/${film.slug}` };
+    const data = {
+      title: film.title,
+      text,
+      url: `${location.origin}/movies/${film.slug}`,
+    };
     if (navigator.share) await navigator.share(data).catch(() => {});
     else
       open(
@@ -49,7 +52,7 @@ export function TicketCard({ ticket, fresh }: { ticket: Ticket; fresh?: boolean 
       <div className="ticket">
         <div className="relative aspect-[16/10] overflow-hidden rounded-t-3xl">
           <Image
-            src={picture(film, "wide")}
+            src={film.wide}
             alt=""
             fill
             sizes="384px"
@@ -60,7 +63,9 @@ export function TicketCard({ ticket, fresh }: { ticket: Ticket; fresh?: boolean 
         </div>
         <div className="px-6 pb-5">
           <h2 className="text-[2rem]">{film.title}</h2>
-          <p className="mt-1 text-[15px] text-[#65565c]">{ticket.language}</p>
+          <p className="mt-1 text-[15px] text-[#65565c]">
+            {[cinema.short, ticket.hall, ticket.language].filter(Boolean).join(", ")}
+          </p>
           <div className="mt-5 flex justify-between gap-4">
             <dl className="grid content-start gap-3.5 [&_dd]:font-semibold [&_dt]:text-[13px] [&_dt]:text-[#65565c]">
               <div>
@@ -79,6 +84,7 @@ export function TicketCard({ ticket, fresh }: { ticket: Ticket; fresh?: boolean 
               </div>
             </dl>
             <HallPlan
+              layout={layoutOf(ticket.plan)}
               seats={ticket.seats}
               label={`Where your seats are: ${seats}`}
               className="h-44 shrink-0 rounded-xl bg-[#241b29] p-2"
@@ -95,7 +101,7 @@ export function TicketCard({ ticket, fresh }: { ticket: Ticket; fresh?: boolean 
           >
             <path
               d={qrPath(
-                `${PREVIEW ? "SAMPLE " : ""}${ticket.code} ${ticket.day} ${ticket.time}`,
+                `${sample ? "SAMPLE " : ""}${ticket.code} ${ticket.day} ${ticket.time}`,
               )}
               fill="#1d1420"
             />
@@ -104,7 +110,7 @@ export function TicketCard({ ticket, fresh }: { ticket: Ticket; fresh?: boolean 
             <p className="font-display text-lg font-bold text-[#1d1420]">{ticket.code}</p>
             <p className="truncate">{ticket.name}</p>
             <p>{rupees(ticket.total)}</p>
-            {PREVIEW && (
+            {sample && (
               <p className="mt-1.5 font-semibold text-[#b3243c]">
                 Sample. Not valid for entry.
               </p>
@@ -119,9 +125,10 @@ export function TicketCard({ ticket, fresh }: { ticket: Ticket; fresh?: boolean 
             saveCalendar({
               id: ticket.code,
               title: `${film.title} at ${cinema.short}`,
-              note: `${seats}. Ticket ${ticket.code}.${PREVIEW ? " Sample, not valid for entry." : ""}`,
+              note: `${seats}. Ticket ${ticket.code}.${sample ? " Sample, not valid for entry." : ""}`,
               start,
               end,
+              cinema,
             })
           }
           className={action}
@@ -131,9 +138,11 @@ export function TicketCard({ ticket, fresh }: { ticket: Ticket; fresh?: boolean 
         <button type="button" onClick={share} className={action}>
           <Share2 className="size-[18px]" aria-hidden /> Tell friends
         </button>
-        <a href={cinema.directions} className={action}>
-          <MapPin className="size-[18px]" aria-hidden /> Directions
-        </a>
+        {cinema.directions && (
+          <a href={cinema.directions} className={action}>
+            <MapPin className="size-[18px]" aria-hidden /> Directions
+          </a>
+        )}
         <button
           type="button"
           onClick={() =>
@@ -192,7 +201,7 @@ export function MyTickets() {
                 className="flex items-center justify-between gap-4 py-3.5"
               >
                 <span>
-                  {filmBySlug(ticket.film)?.title}
+                  {ticket.film.title}
                   <span className="text-soft block text-sm">
                     {monthDay(ticket.day)}, {ticket.seats.join(", ")}
                   </span>

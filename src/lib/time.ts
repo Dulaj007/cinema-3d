@@ -1,5 +1,5 @@
 /**
- * Dates and times of the cinema. Sri Lanka is always five and a half hours ahead of UTC, so
+ * Dates and times of the cinemas. Sri Lanka is always five and a half hours ahead of UTC, so
  * this needs no time zone data, and a phone that is set to another country shows the same.
  * A day is "2026-12-26", a time is "19:30".
  */
@@ -36,8 +36,11 @@ const parse = (day: string) => new Date(`${day}T00:00:00Z`);
 /** The moment a page is built. The browser corrects it later, see useNow(). */
 export const rightNow = () => Date.now();
 
-/** The day in Nawalapitiya at a moment. */
+/** The day in Sri Lanka at a moment. */
 export const dayAt = (now: number) => new Date(now + OFFSET).toISOString().slice(0, 10);
+
+/** What the clock in the cinema shows at a moment. */
+export const timeAt = (now: number) => new Date(now + OFFSET).toISOString().slice(11, 16);
 
 export const addDays = (day: string, count: number) =>
   new Date(parse(day).getTime() + count * DAY).toISOString().slice(0, 10);

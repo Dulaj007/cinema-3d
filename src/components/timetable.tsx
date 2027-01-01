@@ -4,19 +4,17 @@ import { CalendarPlus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { cinema } from "@/data/cinema";
-import { picture, type Film } from "@/data/films";
+import { picture, type Film } from "@/lib/film";
 import { saveCalendar } from "@/lib/ics";
-import { isOver, roomLeft, type Show } from "@/lib/shows";
+import { isOver, type Week } from "@/lib/shows";
 import { clock, dayAt, dayName, length, moment, monthDay, weekday } from "@/lib/time";
 import { Days, firstOpen } from "./now-showing";
+import { useCinema, useWeek } from "./site";
 import { Stub, useNow } from "./time";
 
-type Week = { day: string; shows: Show[] }[];
-
-/** A whole day in the one hall, from the first film to the last. */
+/** A whole day in the cinema, from the first film to the last. */
 export function Timetable({
-  week,
+  week: all,
   films,
   now: server,
 }: {
@@ -25,6 +23,8 @@ export function Timetable({
   now: number;
 }) {
   const now = useNow(server);
+  const week = useWeek(all);
+  const { halls } = useCinema();
   const today = dayAt(now);
   const [picked, setPicked] = useState<string>();
   const [language, setLanguage] = useState("All");
@@ -66,8 +66,9 @@ export function Timetable({
       </h2>
       <ol className="mt-5 grid gap-3">
         {listed.map((show) => {
-          const film = films.find((f) => f.slug === show.film)!;
-          const room = roomLeft(show);
+          const film = films.find((f) => f.slug === show.film);
+          if (!film) return null;
+          const { room } = show;
           const closed = room === "full";
           const inside = (
             <>
@@ -89,7 +90,15 @@ export function Timetable({
                     {film.title}
                   </span>
                   <span className="text-soft block text-[14.5px] md:text-base">
-                    {show.language}, {length(film.runtime!)}, ends {clock(show.ends)}
+                    {[
+                      halls.length > 1 && show.hall,
+                      show.language,
+                      show.format !== "2D" && show.format,
+                      film.runtime && length(film.runtime),
+                      `ends ${clock(show.ends)}`,
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
                   </span>
                   <span
                     className={`mt-0.5 block text-[14.5px] ${room === "few" ? "text-glow" : "text-faint"}`}
@@ -135,7 +144,9 @@ export function Timetable({
         <p className="text-soft mt-6">
           {started.length
             ? "All shows of this day have started."
-            : `No film in ${language} on this day.`}{" "}
+            : language === "All"
+              ? "No films on this day yet."
+              : `No film in ${language} on this day.`}{" "}
           Try another day.
         </p>
       )}
@@ -157,7 +168,7 @@ export function Timetable({
 /** All times of one film, day by day. */
 export function FilmTimes({
   film,
-  week,
+  week: all,
   now: server,
 }: {
   film: Film;
@@ -165,6 +176,7 @@ export function FilmTimes({
   now: number;
 }) {
   const now = useNow(server);
+  const week = useWeek(all);
   const today = dayAt(now);
   const days = week
     .map(({ day, shows }) => ({
@@ -192,12 +204,14 @@ export function FilmTimes({
 
 /** For films that are not out yet. */
 export function Remember({ film }: { film: Film }) {
+  const cinema = useCinema();
   return (
     <button
       type="button"
       onClick={() =>
         saveCalendar({
           id: film.slug,
+          cinema,
           title: `${film.title} opens`,
           note: `First day at ${cinema.name}.`,
           start: moment(film.release, "10:00"),

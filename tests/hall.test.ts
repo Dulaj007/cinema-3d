@@ -1,21 +1,22 @@
 import { describe, expect, it } from "vitest";
 import {
-  BLOCKS,
+  type Seat,
   BOXES,
   HALL,
+  MEASURED,
   SCREEN,
-  SEATS,
-  SEAT_BY_ID,
   eyeOf,
-  viewFrom,
+  viewFrom as view,
 } from "@/hall/layout";
 import { buildLabels, buildPerson, buildRoom, buildSeat } from "@/hall/room";
 import { STRIDE } from "@/hall/mesh";
 import { poseOf } from "@/hall/renderer";
 
+const { seats: SEATS, blocks: BLOCKS, byId: SEAT_BY_ID } = MEASURED;
 const seat = (id: string) => SEAT_BY_ID.get(id)!;
+const viewFrom = (s: Seat) => view(s, SCREEN);
 
-describe("the hall", () => {
+describe("the measured hall", () => {
   it("has 182 seats and 14 couple boxes", () => {
     expect(SEATS).toHaveLength(210);
     expect(SEAT_BY_ID.size).toBe(210);
@@ -89,7 +90,7 @@ describe("the view", () => {
 
   it("starts with the eyes on the screen", () => {
     for (const s of SEATS) {
-      const { eye, yaw, pitch } = poseOf(s);
+      const { eye, yaw, pitch } = poseOf(s, SCREEN);
       // Follow the line of sight to the plane of the screen.
       const away = eye[2] + SCREEN.curve;
       expect(Math.abs(eye[0] + Math.tan(yaw) * away), s.id).toBeLessThan(
