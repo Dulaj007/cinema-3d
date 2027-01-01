@@ -157,4 +157,25 @@ export const migrations: readonly string[] = [
   );
   create index order_seats_order on order_seats ("order");
   `,
+  `
+  create table people (
+    id text primary key,
+    google text not null unique,
+    email text not null,
+    name text not null,
+    picture text not null default '',
+    phone text not null default '',
+    created timestamptz not null default now(),
+    seen timestamptz not null default now()
+  );
+  create table saves (
+    person text not null references people(id) on delete cascade,
+    film text not null references films(slug) on delete cascade,
+    at timestamptz not null default now(),
+    primary key (person, film)
+  );
+  alter table sessions add column person text references people(id) on delete cascade;
+  alter table orders add column person text references people(id) on delete set null;
+  create index orders_person on orders (person);
+  `,
 ];

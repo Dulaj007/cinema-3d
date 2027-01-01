@@ -8,8 +8,11 @@ import type { Status } from "@/lib/orders";
 import { seatNames } from "@/lib/seats";
 import { rupees, tel } from "@/lib/site";
 import { keepTicket, updateTicket, type Ticket } from "@/lib/tickets";
+import { useMe } from "@/lib/me";
 import { send } from "./booking/booking";
+import { GoogleButton } from "./google";
 import { Heading } from "./sections";
+import { useSite } from "./site";
 import { TicketCard } from "./ticket";
 
 interface Props {
@@ -32,6 +35,8 @@ interface Props {
 export function OrderView(props: Props) {
   const { ticket, status, phone, from } = props;
   const good = status === "paid" || status === "booked";
+  const me = useMe();
+  const { google } = useSite();
   useEffect(() => {
     // The ticket belongs on the phone, so that it opens at the entrance without a connection.
     if (good) keepTicket(ticket);
@@ -59,6 +64,14 @@ export function OrderView(props: Props) {
         <div className="mt-8 grid justify-items-center md:justify-items-start">
           <TicketCard ticket={ticket} fresh />
         </div>
+        {google && me && !me.person && (
+          <div className="mt-10 max-w-sm">
+            <p className="text-soft mb-4">
+              Sign in, and this ticket is on every device you use.
+            </p>
+            <GoogleButton to={`/order/${ticket.order}`} />
+          </div>
+        )}
       </>
     );
 

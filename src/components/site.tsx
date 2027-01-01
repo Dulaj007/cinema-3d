@@ -18,6 +18,8 @@ export interface Shared {
   /** Times and sold seats are made up, and the page says so. */
   sample: boolean;
   sales: Site["sales"];
+  /** Visitors can sign in with Google. */
+  google: boolean;
   cinemas: Cinema[];
 }
 
@@ -26,6 +28,7 @@ const Context = createContext<Shared>({
   logo: "",
   sample: false,
   sales: DEFAULTS.sales,
+  google: false,
   cinemas: [],
 });
 

@@ -170,8 +170,11 @@ export const orders = pgTable(
     used: moment(),
     /** The admin who sold it. Empty: bought on the site. */
     seller: text().notNull().default(""),
+    /** Whose profile it is in. Nobody needs an account to book. */
+    person: text().references(() => people.id, { onDelete: "set null" }),
   },
   (table) => [
+    index("orders_person").on(table.person),
     index("orders_show").on(table.show),
     index("orders_created").on(table.created),
   ],
@@ -195,6 +198,35 @@ export const orderSeats = pgTable(
   ],
 );
 
+/** Visitors with a profile. They sign in with Google, so there is no password to lose. */
+export const people = pgTable("people", {
+  id: text().primaryKey(),
+  /** What Google calls them. It stays the same when their email changes. */
+  google: text().notNull().unique(),
+  email: text().notNull(),
+  name: text().notNull(),
+  picture: text().notNull().default(""),
+  /** From their last booking, so that they type it once. */
+  phone: text().notNull().default(""),
+  created: moment().notNull().defaultNow(),
+  seen: moment().notNull().defaultNow(),
+});
+
+/** Films that somebody wants to watch later. */
+export const saves = pgTable(
+  "saves",
+  {
+    person: text()
+      .notNull()
+      .references(() => people.id, { onDelete: "cascade" }),
+    film: text()
+      .notNull()
+      .references(() => films.slug, { onDelete: "cascade" }),
+    at: moment().notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.person, table.film] })],
+);
+
 /** owner: everything. manager: films, times, orders. door: checks tickets and nothing else. */
 export type Role = "owner" | "manager" | "door";
 
@@ -214,7 +246,9 @@ export const admins = pgTable("admins", {
 /** Somebody who is signed in on one device. The cookie has the token, we only keep its hash. */
 export const sessions = pgTable("sessions", {
   token: text().primaryKey(),
+  /** One of the two: somebody of the cinema, or a visitor. */
   admin: text().references(() => admins.id, { onDelete: "cascade" }),
+  person: text().references(() => people.id, { onDelete: "cascade" }),
   device: text().notNull().default(""),
   created: moment().notNull().defaultNow(),
   expires: moment().notNull(),
@@ -253,3 +287,4 @@ export type HallRow = typeof halls.$inferSelect;
 export type FilmRow = typeof films.$inferSelect;
 export type ShowRow = typeof shows.$inferSelect;
 export type OrderRow = typeof orders.$inferSelect;
+export type PersonRow = typeof people.$inferSelect;

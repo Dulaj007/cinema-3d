@@ -6,6 +6,7 @@ import { useState } from "react";
 import { picture, type Film } from "@/lib/film";
 import { isOver, type Week } from "@/lib/shows";
 import { dayAt, dayName, length } from "@/lib/time";
+import { Save } from "./save";
 import { useWeek } from "./site";
 import { Stub, useNow } from "./time";
 
@@ -84,21 +85,27 @@ export function NowShowing({
               className="grid grid-cols-[7.5rem_1fr] items-start gap-x-4 md:flex md:flex-col md:gap-5"
               style={{ "--accent": film.accent } as React.CSSProperties}
             >
-              <Link
-                href={`/movies/${film.slug}`}
-                tabIndex={-1}
-                aria-hidden
-                className="group relative block overflow-hidden rounded-xl md:w-full md:rounded-2xl"
-              >
-                <Image
-                  src={picture(film, "poster")}
-                  alt=""
-                  width={720}
-                  height={1080}
-                  sizes="(max-width: 767px) 120px, (max-width: 1280px) 31vw, 380px"
-                  className="ease-soft aspect-2/3 w-full object-cover transition-transform duration-700 group-hover:scale-[1.035] md:aspect-4/5 md:object-top"
+              <div className="relative md:w-full">
+                <Link
+                  href={`/movies/${film.slug}`}
+                  tabIndex={-1}
+                  aria-hidden
+                  className="group block overflow-hidden rounded-xl md:rounded-2xl"
+                >
+                  <Image
+                    src={picture(film, "poster")}
+                    alt=""
+                    width={720}
+                    height={1080}
+                    sizes="(max-width: 767px) 120px, (max-width: 1280px) 31vw, 380px"
+                    className="ease-soft aspect-2/3 w-full object-cover transition-transform duration-700 group-hover:scale-[1.035] md:aspect-4/5 md:object-top"
+                  />
+                </Link>
+                <Save
+                  film={film}
+                  className="absolute top-1.5 right-1.5 md:top-3 md:right-3"
                 />
-              </Link>
+              </div>
               <div className="min-w-0">
                 <h3 className="text-[1.45rem] md:text-[1.75rem]">
                   <Link href={`/movies/${film.slug}`}>{film.title}</Link>

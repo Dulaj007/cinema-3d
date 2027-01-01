@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { opening, openingDay, picture, type Film } from "@/lib/film";
+import { Save } from "./save";
 
 export function Heading({
   title,
@@ -44,7 +45,7 @@ export function Coming({ films }: { films: Film[] }) {
   return (
     <ul className="rail mt-8 md:mt-10 md:gap-5">
       {films.map((film) => (
-        <li key={film.slug} className="w-[10.5rem] md:w-56">
+        <li key={film.slug} className="relative w-[10.5rem] md:w-56">
           <Link href={`/movies/${film.slug}`} className="group block">
             <span className="block overflow-hidden rounded-xl">
               <Image
@@ -67,6 +68,7 @@ export function Coming({ films }: { films: Film[] }) {
             </span>
             <span className="mt-0.5 block leading-snug font-medium">{film.title}</span>
           </Link>
+          <Save film={film} className="absolute top-1.5 right-1.5" />
         </li>
       ))}
     </ul>

@@ -90,6 +90,8 @@ export interface Wish {
   before?: string;
   /** Name of the admin who sells it at the counter. */
   seller?: string;
+  /** Whose profile it goes to. */
+  person?: string;
 }
 
 export type Held = { order: OrderRow } | { error: string; gone?: string[] };
@@ -158,6 +160,7 @@ export async function hold(wish: Wish): Promise<Held> {
     until: sold ? null : new Date(counter ? release : now + HOLD * MINUTE),
     paid: sold ? new Date(now) : null,
     seller: wish.seller ?? "",
+    person: wish.person,
   };
   const database = await db();
   const made = await database

@@ -326,6 +326,7 @@ describe("the admin panel", { timeout: 300_000 }, () => {
       "/admin/site?part=home",
       "/admin/site?part=sales",
       "/admin/orders",
+      "/admin/people",
       "/admin/door",
       "/admin/sell",
       "/admin/admins",

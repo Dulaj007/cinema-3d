@@ -6,6 +6,7 @@ import type { Party } from "@/lib/seats";
 import { allow, caller } from "@/server/limits";
 import * as orders from "@/server/orders";
 import { checkout } from "@/server/payhere";
+import { currentPerson, keepPhone } from "@/server/people";
 
 export interface BookWish {
   show: string;
@@ -50,6 +51,8 @@ export async function book(wish: BookWish): Promise<BookAnswer> {
   if (!(await allow(`book:${await caller()}`, 25, 3600)))
     return { error: "That were many bookings. Please try again in an hour, or call us." };
 
+  const me = await currentPerson();
+  if (me && me.phone !== plainPhone(phone)) await keepPhone(me.id, plainPhone(phone));
   const answer = await orders.hold({
     show: String(wish.show),
     seats: Array.isArray(wish.seats) ? wish.seats.map(String).slice(0, 20) : [],
@@ -62,6 +65,7 @@ export async function book(wish: BookWish): Promise<BookAnswer> {
     email,
     method: way,
     before: wish.before && String(wish.before),
+    person: me?.id,
   });
   if ("error" in answer) return answer;
   const { order } = answer;

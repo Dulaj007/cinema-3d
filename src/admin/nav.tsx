@@ -6,6 +6,7 @@ import {
   CalendarClock,
   Clapperboard,
   ExternalLink,
+  Heart,
   LayoutDashboard,
   Menu,
   Palette,
@@ -43,6 +44,7 @@ const groups: { title: string; places: Place[] }[] = [
         roles: ["manager"],
       },
       { href: "/admin/orders", label: "Orders", icon: Ticket, roles: ["manager"] },
+      { href: "/admin/people", label: "Visitors", icon: Heart, roles: ["manager"] },
       {
         href: "/admin/sell",
         label: "Sell",
