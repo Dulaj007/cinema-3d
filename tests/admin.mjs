@@ -258,6 +258,13 @@ describe("the admin panel", { timeout: 300_000 }, () => {
 
     // Used halls stay, because tickets belong to them.
     await page.goto(`${site}/admin/halls/galle-fort-cinema-1`);
+    // With a mouse nobody can push the map to the side, so all of it has to be there.
+    const map = page.locator(".seat-map").last();
+    await map.waitFor();
+    assert.ok(
+      await map.evaluate((e) => e.offsetWidth <= e.parentElement.clientWidth),
+      "the map is cut off",
+    );
     await press(page, "Remove this hall");
     await says(page, "This hall has times ahead.");
   });
