@@ -37,7 +37,15 @@ export async function generateMetadata(): Promise<Metadata> {
     twitter: { card: "summary_large_image" },
     robots: { index: true, follow: true, "max-image-preview": "large" },
     appleWebApp: { title: name.name },
-    ...(name.icon && { icons: { icon: name.icon, apple: name.icon } }),
+    icons: name.icon
+      ? { icon: name.icon, apple: name.icon }
+      : {
+          icon: [
+            { url: "/icons/icon.svg", type: "image/svg+xml" },
+            { url: "/favicon.ico", sizes: "32x32" },
+          ],
+          apple: "/icons/apple.png",
+        },
   };
 }
 
