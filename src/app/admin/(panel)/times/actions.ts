@@ -1,13 +1,15 @@
 "use server";
 
-import { and, eq, gt, inArray, lt } from "drizzle-orm";
+import { and, count, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import { reader, type State } from "@/admin/state";
 import { db, type Db } from "@/db";
-import { films, halls, shows, type Prices } from "@/db/schema";
+import { films, halls, orders, shows, type Prices } from "@/db/schema";
+import { KEEPS } from "@/lib/orders";
 import { clash, daysBetween, plan, readTime, readTimes, type Busy } from "@/lib/planner";
 import { showId } from "@/lib/shows";
 import { addDays, clock, dayAt, isDay, moment, timeAt } from "@/lib/time";
 import { changed } from "@/server/changed";
+import { cancel, mailAll, movedBy, ordersOf } from "@/server/orders";
 import { note, requireAdmin } from "@/server/sessions";
 
 /** Trailers and advertising before the film. */
@@ -165,6 +167,7 @@ export async function addTimes(_: State, data: FormData): Promise<State> {
 /** Saves a time, or removes it when that button was pressed. */
 export async function saveTime(state: State, data: FormData): Promise<State> {
   if (data.get("remove")) return removeTime(state, data);
+  if (data.get("calloff")) return callOff(data);
   const me = await requireAdmin("manager");
   const { text, on } = reader(data);
   const database = await db();
@@ -214,16 +217,73 @@ export async function saveTime(state: State, data: FormData): Promise<State> {
     `changed ${film.title} on ${dayAt(before)} at ${clock(timeAt(before))}${starts === before ? "" : ` to ${clock(time)}`}`,
   );
   changed();
-  return { ok: "Saved. The site shows it already." };
+  if (starts === before) return { ok: "Saved. The site shows it already." };
+  await movedBy(show.id, starts - before);
+  const people = await ordersOf(show.id);
+  return {
+    ok: `Saved. ${await tell(
+      people.map(({ id }) => id),
+      true,
+    )}`.trim(),
+  };
+}
+
+/** Writes to everybody who has a ticket, and says who has to be called. */
+async function tell(ids: string[], moved = false) {
+  if (!ids.length) return "";
+  const sent = await mailAll(ids, moved);
+  const left = ids.length - sent;
+  const many = (n: number) => (n === 1 ? "1 order" : `${n} orders`);
+  return left
+    ? `${sent ? `${many(sent)} got an email. ` : ""}Please call the people of ${many(left)}, they are in the list of orders.`
+    : `${many(sent)} got an email.`;
+}
+
+/** The film is not shown. Everybody gets their money back. */
+async function callOff(data: FormData): Promise<State> {
+  const me = await requireAdmin("manager");
+  const id = reader(data).text("id");
+  const database = await db();
+  // First no new orders, then the ones that are there.
+  const [show] = await database
+    .update(shows)
+    .set({ closed: true, sample: false })
+    .where(eq(shows.id, id))
+    .returning();
+  if (!show) return { error: "This time does not exist any more." };
+  const people = await ordersOf(id);
+  for (const order of people) await cancel(order.id, "The show was called off.");
+  const starts = show.starts.getTime();
+  await note(
+    me,
+    `called off ${dayAt(starts)}, ${clock(timeAt(starts))}, with ${people.length} orders`,
+  );
+  changed();
+  return {
+    ok: `Called off. ${await tell(people.map((order) => order.id))} What has to be paid back is under Orders, Pay back.`,
+  };
 }
 
 async function removeTime(_: State, data: FormData): Promise<State> {
   const me = await requireAdmin("manager");
   const database = await db();
-  const [gone] = await database
-    .delete(shows)
-    .where(eq(shows.id, reader(data).text("id")))
-    .returning();
+  const id = reader(data).text("id");
+  const [{ live, paid }] = await database
+    .select({
+      live: sql<number>`count(*) filter (where ${inArray(orders.status, KEEPS)})`.mapWith(
+        Number,
+      ),
+      paid: count(orders.paid),
+    })
+    .from(orders)
+    .where(and(eq(orders.show, id), eq(orders.test, false)));
+  if (live) return { error: "People have tickets for this time. Call it off instead." };
+  if (paid)
+    return {
+      error:
+        "Tickets were sold for this time, and they stay in your books. Switch it off instead, then visitors do not see it.",
+    };
+  const [gone] = await database.delete(shows).where(eq(shows.id, id)).returning();
   if (gone) {
     const starts = gone.starts.getTime();
     await note(me, `removed a time: ${dayAt(starts)}, ${clock(timeAt(starts))}`);

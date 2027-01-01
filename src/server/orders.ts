@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { and, count, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, count, eq, gt, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { db, storage, type Db } from "@/db";
 import {
   cinemas,
@@ -16,7 +16,7 @@ import { layoutOf, type Seat } from "@/hall/layout";
 import { HOLD, KEEPS, newCode, type Method } from "@/lib/orders";
 import { MAX_PARTY, bill, people, type Party } from "@/lib/seats";
 import { roomFor } from "@/lib/shows";
-import { clock, dayAt, timeAt } from "@/lib/time";
+import { clock, dayAt, monthDay, timeAt, weekday } from "@/lib/time";
 import type { Ticket } from "@/lib/tickets";
 import { changed } from "./changed";
 import { mailTicket } from "./mail";
@@ -193,14 +193,15 @@ class Taken extends Error {
   }
 }
 
-/** Gives up an order that is not paid. */
+/** Gives up an order that is not paid, and says what it was. */
 async function drop(on: On, key: string) {
   const [gone] = await on
     .update(orders)
     .set({ status: "cancelled", until: null })
     .where(and(eq(orders.key, key), eq(orders.status, "held")))
-    .returning({ id: orders.id });
+    .returning({ id: orders.id, seats: orders.seats, party: orders.party });
   if (gone) await on.delete(orderSeats).where(eq(orderSeats.order, gone.id));
+  return gone;
 }
 
 /** Somebody went back from the payment and wants other seats. */
@@ -259,7 +260,8 @@ export async function markPaid(
     const [row] = await tx
       .update(orders)
       .set({
-        status: kept ? "paid" : "refund",
+        // Nobody gets money back for a test.
+        status: kept ? "paid" : order.test ? "cancelled" : "refund",
         method,
         payment,
         paid: new Date(),
@@ -295,8 +297,12 @@ export async function wait(id: string) {
     .where(and(eq(orders.id, id), eq(orders.status, "held")));
 }
 
-/** Cancels an order and frees its seats. */
-export async function cancel(id: string, reason = ""): Promise<OrderRow | undefined> {
+/** Cancels an order and frees its seats. `returned`: the money is with the customer already. */
+export async function cancel(
+  id: string,
+  reason = "",
+  returned = false,
+): Promise<OrderRow | undefined> {
   return (await db()).transaction(async (tx) => {
     const [order] = await tx.select().from(orders).where(eq(orders.id, id)).for("update");
     if (!order || !KEEPS.includes(order.status)) return order;
@@ -304,7 +310,12 @@ export async function cancel(id: string, reason = ""): Promise<OrderRow | undefi
     const [row] = await tx
       .update(orders)
       .set({
-        status: order.status === "paid" && order.total > 0 ? "refund" : "cancelled",
+        status:
+          order.status === "paid" && order.total > 0 && !order.test
+            ? returned
+              ? "refunded"
+              : "refund"
+            : "cancelled",
         until: null,
         note: [order.note, reason].filter(Boolean).join("\n"),
       })
@@ -312,6 +323,62 @@ export async function cancel(id: string, reason = ""): Promise<OrderRow | undefi
       .returning();
     return row;
   });
+}
+
+/** Orders of a show that somebody will come with. */
+export const ordersOf = async (show: string) =>
+  (await db())
+    .select({ id: orders.id, seats: orders.seats, email: orders.email })
+    .from(orders)
+    .where(
+      and(
+        eq(orders.show, show),
+        inArray(orders.status, KEEPS),
+        or(isNull(orders.until), gt(orders.until, new Date())),
+      ),
+    );
+
+/** Emails for many orders, a few at a time. Says how many have arrived at the mail service. */
+export async function mailAll(ids: string[], moved = false): Promise<number> {
+  let sent = 0;
+  for (let i = 0; i < ids.length; i += 5)
+    sent += (
+      await Promise.all(
+        ids.slice(i, i + 5).map(async (id) => {
+          const full = await orderFull(id, "id");
+          return full ? mailTicket(full, moved) : false;
+        }),
+      )
+    ).filter(Boolean).length;
+  return sent;
+}
+
+/** A show starts at another time: reserved seats are kept longer or shorter as well. */
+export async function movedBy(show: string, by: number) {
+  await (
+    await db()
+  )
+    .update(orders)
+    .set({
+      until: sql`${orders.until} + ${`${Math.round(by / 1000)} seconds`}::interval`,
+    })
+    .where(and(eq(orders.show, show), eq(orders.status, "booked")));
+}
+
+/** Takes the names out of old orders, as the privacy page says. The sums stay for the books. */
+export async function forgetOld() {
+  const before = new Date(Date.now() - 2 * 365 * 24 * 60 * MINUTE);
+  await (
+    await db()
+  )
+    .update(orders)
+    .set({ name: "", phone: "", email: "", note: "" })
+    .where(
+      and(
+        lt(orders.created, before),
+        or(ne(orders.name, ""), ne(orders.phone, ""), ne(orders.email, "")),
+      ),
+    );
 }
 
 export const record = async (who: string, what: string) => {
@@ -381,6 +448,8 @@ export function ticketOf({ order, show, hall, film, cinema }: FullOrder): Ticket
   };
 }
 
-/** "Friday 8 January, 7:30 PM", for emails and lists. */
-export const whenOf = (starts: Date) =>
-  `${dayAt(starts.getTime())}, ${clock(timeAt(starts.getTime()))}`;
+/** "Fri 8 January, 7:30 PM", for emails and lists. */
+export function whenOf(starts: Date) {
+  const day = dayAt(starts.getTime());
+  return `${weekday(day, true)} ${monthDay(day)}, ${clock(timeAt(starts.getTime()))}`;
+}

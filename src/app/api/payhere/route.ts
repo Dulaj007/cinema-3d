@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { orders } from "@/db/schema";
 import { cancel, markPaid, record, wait } from "@/server/orders";
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
       break;
     case -3:
       // The bank took the money back. The seats go to somebody else.
-      await cancel(order.id, `Taken back by the bank, payment ${notice.payment}.`);
+      await cancel(order.id, `Taken back by the bank, payment ${notice.payment}.`, true);
       await record("PayHere", `says the bank took the money for ${order.id} back.`);
       break;
     default:
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
       )
         .update(orders)
         .set({ note: notice.message.slice(0, 200) })
-        .where(eq(orders.id, order.id));
+        .where(and(eq(orders.id, order.id), eq(orders.status, "held")));
   }
   return new Response("ok");
 }

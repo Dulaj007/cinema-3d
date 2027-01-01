@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { db, storage } from "@/db";
 import { admins, history, sessions, type AdminRow, type Role } from "@/db/schema";
+import { forgetOld } from "./orders";
 
 const COOKIE = "cinema3d-admin";
 /** Somebody who works at the till every day stays signed in, a forgotten computer does not. */
@@ -30,6 +31,7 @@ export async function startSession(admin: string) {
   const expires = new Date(Date.now() + DAYS * 86_400_000);
   const agent = (await headers()).get("user-agent") ?? "";
   await database.delete(sessions).where(lt(sessions.expires, new Date()));
+  await forgetOld();
   await database
     .insert(sessions)
     .values({ token: hash(token), admin, device: device(agent), expires });

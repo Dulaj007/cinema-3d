@@ -92,6 +92,7 @@ export async function check(
   if (order.test && !state.sample) return { result: "sample", ...facts };
   if (order.status !== "paid" && order.status !== "booked")
     return { result: "gone", ...facts };
+  if (order.used) return { result: "again", ...facts };
   const now = Date.now();
   const starts = show.starts.getTime();
   const today =
@@ -190,8 +191,8 @@ export const openCinemas = async () =>
     .where(eq(cinemas.active, true))
     .orderBy(asc(cinemas.sort), asc(cinemas.name));
 
-/** What came in today, and what has to go out. */
-export async function today() {
+/** What came in today, and what has to go out. Tests only count while everything is a test. */
+export async function today(test: boolean) {
   const from = new Date(moment(dayAt(Date.now()), "00:00"));
   const database = await db();
   const [[paid], [back], [booked]] = await Promise.all([
@@ -204,7 +205,9 @@ export async function today() {
         money: sum(orders.total).mapWith(Number),
       })
       .from(orders)
-      .where(and(eq(orders.status, "paid"), gte(orders.paid, from))),
+      .where(
+        and(eq(orders.status, "paid"), eq(orders.test, test), gte(orders.paid, from)),
+      ),
     database
       .select({ n: count(), money: sum(orders.total).mapWith(Number) })
       .from(orders)
@@ -212,7 +215,13 @@ export async function today() {
     database
       .select({ n: count() })
       .from(orders)
-      .where(and(eq(orders.status, "booked"), gt(orders.until, new Date()))),
+      .where(
+        and(
+          eq(orders.status, "booked"),
+          eq(orders.test, test),
+          gt(orders.until, new Date()),
+        ),
+      ),
   ]);
   return { paid, back, booked: booked.n };
 }

@@ -12,8 +12,14 @@ export const canMail = () => Boolean(process.env.RESEND_API_KEY && process.env.M
 const safe = (text: string) =>
   text.replace(/[&<>"]/g, (sign) => `&#${sign.charCodeAt(0)};`);
 
-/** The ticket, or the news that it was cancelled. An email that fails never stops a sale. */
-export async function mailTicket({ order, show, hall, film, cinema }: FullOrder) {
+/**
+ * The ticket, or the news that it was cancelled or has a new time. An email that fails never
+ * stops a sale.
+ */
+export async function mailTicket(
+  { order, show, hall, film, cinema }: FullOrder,
+  moved = false,
+) {
   if (!canMail() || !order.email) return false;
   const { name } = (await getSite()).name;
   const starts = show.starts.getTime();
@@ -26,12 +32,18 @@ export async function mailTicket({ order, show, hall, film, cinema }: FullOrder)
     `${rupees(order.total)}${order.status === "booked" ? ", to pay at the counter" : ""}`,
     `Ticket ${order.id}`,
   ];
-  const title = gone ? `Cancelled: ${film.title}` : `Your tickets for ${film.title}`;
+  const title = gone
+    ? `Cancelled: ${film.title}`
+    : moved
+      ? `New time: ${film.title}, ${clock(timeAt(starts))}`
+      : `Your tickets for ${film.title}`;
   const words = gone
     ? order.status === "refund"
       ? "This order was cancelled. You get your money back the way you paid."
       : "This order was cancelled."
-    : "Open your ticket on your phone and show the code at the entrance.";
+    : moved
+      ? "The film starts at another time than before. Your seats stay the same. If you cannot come, please call the cinema."
+      : "Open your ticket on your phone and show the code at the entrance.";
   const link = `${SITE_URL}/order/${order.key}`;
   try {
     const answer = await fetch("https://api.resend.com/emails", {
