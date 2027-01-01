@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 /** Title of a page of the admin panel, with its most important button. */
@@ -75,3 +76,31 @@ export const Nothing = ({ children }: { children: ReactNode }) => (
     {children}
   </p>
 );
+
+/** A row of round links, where one is chosen. Nothing when there is no choice. */
+export const Chips = ({
+  label,
+  now,
+  items,
+}: {
+  label: string;
+  now: string;
+  items: { key: string; label: string; href: string }[];
+}) =>
+  items.length > 1 && (
+    <nav
+      aria-label={label}
+      className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0"
+    >
+      {items.map(({ key, label, href }) => (
+        <Link
+          key={key}
+          href={href}
+          aria-current={key === now ? "page" : undefined}
+          className="bg-panel text-soft aria-[current]:bg-text aria-[current]:text-night flex min-h-11 shrink-0 items-center rounded-full px-4.5 text-[15px] font-medium"
+        >
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );

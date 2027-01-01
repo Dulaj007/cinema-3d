@@ -4,7 +4,8 @@ import { ArrowLeft, Minus, Plus, Sparkles } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import type { BookAnswer, BookWish } from "@/app/book/[id]/actions";
 import { HallView } from "@/components/hall-view";
 import { Legend, SeatMap, shapeOf } from "@/components/seat-map";
 import { useSite } from "@/components/site";
@@ -12,7 +13,6 @@ import { useNow } from "@/components/time";
 import type { Prices } from "@/db/schema";
 import { picture, type Film } from "@/lib/film";
 import { layoutOf, viewFrom, type Plan, type Seat } from "@/hall/layout";
-import { isMobile } from "@/lib/phone";
 import {
   MAX_PARTY,
   around,
@@ -26,9 +26,12 @@ import {
   type Party,
 } from "@/lib/seats";
 import { isOver, type Show } from "@/lib/shows";
-import { rupees } from "@/lib/site";
-import { keepTicket, newCode, useTickets } from "@/lib/tickets";
+import { rupees, tel } from "@/lib/site";
+import { newCode } from "@/lib/orders";
+import { keepTicket, useTickets } from "@/lib/tickets";
 import { clock, dayAt, dayName } from "@/lib/time";
+import type { Way } from "@/server/orders";
+import { Details, type Person } from "./details";
 
 /** Seats, then a name, then the ticket. Works with one thumb. */
 export function Booking({
@@ -37,6 +40,10 @@ export function Booking({
   hall,
   prices,
   sold,
+  ways,
+  book,
+  letGo,
+  till,
   now: server,
 }: {
   show: Show;
@@ -45,20 +52,30 @@ export function Booking({
   prices: Prices;
   /** Seats that somebody else has. */
   sold: string[];
+  /** Ways to pay. Empty: this show is not sold on the site. */
+  ways: Way[];
+  book: (wish: BookWish) => Promise<BookAnswer>;
+  /** Gives back the seats of an order that was not paid. */
+  letGo?: (key: string) => Promise<{ seats: string[]; party: Party } | undefined>;
+  /** An admin sells at the counter. */
+  till?: boolean;
   now: number;
 }) {
   const router = useRouter();
   const now = useNow(server);
   const tickets = useTickets();
-  const { sample, cinemas } = useSite();
+  const { cinemas } = useSite();
   const cinema = cinemas.find(({ id }) => id === show.cinema) ?? cinemas[0];
   const layout = layoutOf(hall.plan);
+  /** Seats that were given back just now. The next answer of the server knows that itself. */
+  const [freed, setFreed] = useState<{ seats: string[]; of: string[] }>();
   const taken = useMemo(() => {
     const set = new Set(sold);
+    if (freed?.of === sold) freed.seats.forEach((id) => set.delete(id));
     for (const ticket of tickets ?? [])
       if (ticket.show === show.id) ticket.seats.forEach((id) => set.add(id));
     return set;
-  }, [show, sold, tickets]);
+  }, [show, sold, tickets, freed]);
 
   const [party, setParty] = useState<Party>({ adults: 2, children: 0 });
   // Two good seats are chosen already, so the fastest booking is a single tap.
@@ -67,6 +84,7 @@ export function Booking({
   );
   const [step, setStep] = useState<"seats" | "name">("seats");
   const [done, setDone] = useState(false);
+  const [lost, setLost] = useState<string[]>([]);
   const chosen = useMemo(
     () => (done ? picked : picked.filter((seat) => !taken.has(seat.id))),
     [done, picked, taken],
@@ -81,6 +99,19 @@ export function Booking({
     addEventListener("popstate", back);
     return () => removeEventListener("popstate", back);
   }, []);
+  // Back from a payment that was not finished: those seats are free again.
+  useEffect(() => {
+    const key = heldFor(show.id);
+    if (!key || !letGo) return;
+    keepHeld();
+    letGo(key).then((gone) => {
+      if (!gone) return;
+      setFreed({ seats: gone.seats, of: sold });
+      setParty(gone.party);
+      setPicked(gone.seats.flatMap((id) => layout.byId.get(id) ?? []));
+      router.refresh();
+    });
+  }, [show.id, letGo, router, sold, layout]);
   const next = () => {
     history.pushState(null, "", "?step=name");
     setStep("name");
@@ -107,7 +138,8 @@ export function Booking({
     setPicked(complete(near, wanted) ? near : together(wanted, taken, layout));
   };
 
-  function finish(name: string) {
+  /** Without a database the ticket is made on the phone, and says that it is a sample. */
+  function onPhone(name: string) {
     const code = newCode();
     setDone(true);
     keepTicket({
@@ -123,7 +155,7 @@ export function Booking({
       cinema,
       hall: hall.name,
       plan: hall.plan,
-      sample,
+      sample: true,
       day: show.day,
       time: show.time,
       ends: show.ends,
@@ -136,7 +168,37 @@ export function Booking({
     router.push(`/tickets?new=${code}`);
   }
 
-  if (isOver(show, now) && !done)
+  async function finish(person: Person): Promise<BookAnswer | void> {
+    if (person.way === "phone") return onPhone(person.name);
+    const answer = await book({
+      ...person,
+      show: show.id,
+      seats: chosen.map((seat) => seat.id),
+      party,
+      before: heldFor(show.id),
+    });
+    if ("error" in answer) {
+      if (answer.gone) {
+        // The map shows what is left, and the seats that are free stay chosen.
+        const gone = new Set(answer.gone);
+        setPicked(picked.filter((seat) => !gone.has(seat.id)));
+        history.back();
+        setLost(answer.gone);
+        router.refresh();
+      }
+      return answer;
+    }
+    setDone(true);
+    if (answer.held) keepHeld(show.id, answer.held);
+    if (answer.pay) {
+      send(answer.pay);
+      // The button stays busy until the payment page is there.
+      return new Promise(() => {});
+    }
+    router.push(answer.go);
+  }
+
+  if (isOver(show, now) && !done && !till)
     return (
       <Shell film={film} when={when} language={show.language}>
         <div className="wrap grid flex-1 place-content-center justify-items-center gap-5 py-24 text-center">
@@ -144,6 +206,23 @@ export function Booking({
           <Link href={`/movies/${film.slug}`} className="cta">
             Other times
           </Link>
+        </div>
+      </Shell>
+    );
+
+  if (!ways.length)
+    return (
+      <Shell film={film} when={when} language={show.language}>
+        <div className="wrap grid flex-1 place-content-center justify-items-center gap-4 py-24 text-center">
+          <h1 className="text-4xl">Tickets are at the counter.</h1>
+          <p className="text-soft max-w-sm">
+            {cinema?.name} does not sell tickets for this show on the site.
+          </p>
+          {cinema?.phone && (
+            <a href={tel(cinema.phone)} className="cta mt-2">
+              Call {cinema.phone}
+            </a>
+          )}
         </div>
       </Shell>
     );
@@ -171,6 +250,7 @@ export function Booking({
       when={when}
       language={show.language}
       onBack={step === "name" ? () => history.back() : undefined}
+      till={till}
     >
       {step === "seats" ? (
         <div className="mx-auto grid w-full max-w-[96rem] flex-1 content-start lg:grid-cols-[1.35fr_1fr] lg:gap-8 lg:p-8 lg:pt-2">
@@ -232,6 +312,12 @@ export function Booking({
                 onTap={(seat) => setPicked(tap(seat, chosen, party, taken, layout))}
               />
             </div>
+            {lost.length > 0 && (
+              <p role="alert" className="text-glow mt-3 text-center text-[15px]">
+                Somebody was faster with {seatNames(lost.map((id) => ({ id })))}. Please
+                look again.
+              </p>
+            )}
             <div className="mt-3 lg:mt-5">
               <Legend boxes={layout.rows.some((row) => row.kind === "box")} />
             </div>
@@ -257,7 +343,7 @@ export function Booking({
         </div>
       ) : (
         <div className="wrap grid flex-1 content-start gap-8 pt-6 pb-16 md:grid-cols-[1fr_22rem] md:gap-16 md:pt-14">
-          <NameForm onDone={finish} />
+          <Details ways={ways} total={total} till={till} onDone={finish} />
           <aside className="order-first md:order-none">
             <div className="bg-panel flex gap-4 rounded-2xl p-4 md:block md:p-5">
               <Image
@@ -290,12 +376,14 @@ function Shell({
   when,
   language,
   onBack,
+  till,
   children,
 }: {
   film: Film;
   when: string;
   language: string;
   onBack?: () => void;
+  till?: boolean;
   children: ReactNode;
 }) {
   const { sample } = useSite();
@@ -318,8 +406,8 @@ function Shell({
           </button>
         ) : (
           <Link
-            href={`/movies/${film.slug}`}
-            aria-label={`Back to ${film.title}`}
+            href={till ? "/admin/sell" : `/movies/${film.slug}`}
+            aria-label={till ? "Back to the shows" : `Back to ${film.title}`}
             className={back}
           >
             <ArrowLeft className="size-5" />
@@ -394,81 +482,41 @@ function Stepper({
   );
 }
 
-function NameForm({ onDone }: { onDone: (name: string) => void }) {
-  const { sample } = useSite();
-  const [errors, setErrors] = useState<{ name?: string; phone?: string }>({});
-  const form = useRef<HTMLFormElement>(null);
+const HELD = "cinema3d:held";
 
-  function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const [name, phone] = [
-      String(data.get("name")).trim(),
-      String(data.get("phone")).trim(),
-    ];
-    const found = {
-      ...(name.length < 2 && { name: "Please tell us your name." }),
-      ...(!isMobile(phone) && {
-        phone: "Please enter a Sri Lankan mobile number, for example 071 234 5678.",
-      }),
-    };
-    setErrors(found);
-    const wrong = Object.keys(found)[0];
-    if (wrong) form.current?.querySelector<HTMLInputElement>(`[name=${wrong}]`)?.focus();
-    else onDone(name);
+/** The order of this tab that waits for its payment. */
+function heldFor(show: string): string | undefined {
+  try {
+    const [of, key] = (sessionStorage.getItem(HELD) ?? "").split(" ");
+    return of === show ? key : undefined;
+  } catch {
+    return undefined;
   }
+}
+function keepHeld(show?: string, key?: string) {
+  try {
+    if (show && key) sessionStorage.setItem(HELD, `${show} ${key}`);
+    else sessionStorage.removeItem(HELD);
+  } catch {}
+}
 
-  const fields = [
-    {
-      name: "name",
-      label: "Name",
-      type: "text",
-      autoComplete: "name",
-      inputMode: "text",
-    },
-    {
-      name: "phone",
-      label: "Mobile number",
-      type: "tel",
-      autoComplete: "tel",
-      inputMode: "tel",
-    },
-  ] as const;
-  return (
-    <form ref={form} onSubmit={submit} noValidate className="max-w-md">
-      <h1 className="text-4xl md:text-5xl">Who is coming?</h1>
-      <div className="mt-6 grid gap-5">
-        {fields.map(({ name, label, ...field }) => (
-          <div key={name}>
-            <label htmlFor={name} className="mb-1.5 block text-[15px] font-medium">
-              {label}
-            </label>
-            <input
-              id={name}
-              name={name}
-              {...field}
-              required
-              aria-invalid={Boolean(errors[name])}
-              aria-describedby={errors[name] ? `${name}-error` : undefined}
-              className="border-strong bg-panel aria-invalid:border-rose h-13 w-full rounded-xl border px-4 text-[17px] outline-offset-0"
-            />
-            {errors[name] && (
-              <p id={`${name}-error`} className="mt-1.5 text-[14.5px] text-[#ff8ba5]">
-                {errors[name]}
-              </p>
-            )}
-          </div>
-        ))}
-      </div>
-      <button type="submit" className="cta mt-7 w-full">
-        {sample ? "Make my sample ticket" : "Book"}
-      </button>
-      {sample && (
-        <p className="text-soft mt-4 text-[14.5px] leading-relaxed">
-          This is a demo. Nothing is paid or reserved, and your details do not leave this
-          phone.
-        </p>
-      )}
-    </form>
-  );
+/** Goes to the payment page with everything that it has to know. */
+export function send({
+  action,
+  fields,
+}: {
+  action: string;
+  fields: Record<string, string>;
+}) {
+  const form = document.createElement("form");
+  form.method = "post";
+  form.action = action;
+  form.hidden = true;
+  for (const [name, value] of Object.entries(fields)) {
+    const input = document.createElement("input");
+    Object.assign(input, { type: "hidden", name, value });
+    form.append(input);
+  }
+  document.body.append(form);
+  form.submit();
 }

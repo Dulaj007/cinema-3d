@@ -7,9 +7,11 @@ import { db } from "@/db";
 import { cinemas, halls, shows, type Prices } from "@/db/schema";
 import { MEASURED, layoutOf, type Plan } from "@/hall/layout";
 import { LIMITS, blank, readPlan } from "@/hall/plan";
+import { seatNames } from "@/lib/seats";
 import { changed } from "@/server/changed";
 import { readPicture, savePhoto } from "@/server/pictures";
 import { note, requireAdmin } from "@/server/sessions";
+import { soldAhead } from "@/server/sold";
 
 /** An address that nobody has yet: "kandy", or else "kandy-2". */
 async function free(base: string, taken: (id: string) => Promise<boolean>) {
@@ -176,6 +178,11 @@ export async function saveHall(_: State, data: FormData): Promise<State> {
   if (!plan)
     return {
       error: `Every row needs a name of its own, and a hall has between 1 and ${LIMITS.seats} seats.`,
+    };
+  const lost = (await soldAhead(id)).filter((seat) => !layoutOf(plan).byId.has(seat));
+  if (lost.length)
+    return {
+      error: `Somebody has a ticket for ${seatNames(lost.map((seat) => ({ id: seat })))}. Keep these seats until those films are over, or move the people first.`,
     };
   await database
     .update(halls)

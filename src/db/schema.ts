@@ -6,11 +6,14 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   serial,
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
 import type { Plan } from "../hall/layout";
+import type { Method, Status } from "../lib/orders";
+import type { Line, Party } from "../lib/seats";
 
 /** A moment, as milliseconds since 1970 like everywhere else in the code. */
 const moment = (name?: string) =>
@@ -132,6 +135,66 @@ export const shows = pgTable(
   (table) => [index("shows_starts").on(table.starts), index("shows_film").on(table.film)],
 );
 
+/** Seats that somebody has bought, reserved, or is paying for right now. */
+export const orders = pgTable(
+  "orders",
+  {
+    /** "C3-7KQ2XM", on the ticket. */
+    id: text().primaryKey(),
+    /** Part of the address of the ticket, and impossible to guess. */
+    key: text().notNull().unique(),
+    show: text()
+      .notNull()
+      .references(() => shows.id, { onDelete: "cascade" }),
+    status: text().$type<Status>().notNull(),
+    method: text().$type<Method>().notNull(),
+    /** No real money, and no real seat. */
+    test: boolean().notNull().default(false),
+    seats: text().array().notNull(),
+    party: jsonb().$type<Party>().notNull(),
+    /** What was sold, with the prices of that day. */
+    lines: jsonb().$type<Line[]>().notNull(),
+    /** Rupees. */
+    total: integer().notNull(),
+    name: text().notNull().default(""),
+    phone: text().notNull().default(""),
+    email: text().notNull().default(""),
+    /** What the payment company calls it. */
+    payment: text().notNull().default(""),
+    note: text().notNull().default(""),
+    created: moment().notNull().defaultNow(),
+    /** Until then the seats are kept for somebody who has not paid. */
+    until: moment(),
+    paid: moment(),
+    /** When they came in. */
+    used: moment(),
+    /** The admin who sold it. Empty: bought on the site. */
+    seller: text().notNull().default(""),
+  },
+  (table) => [
+    index("orders_show").on(table.show),
+    index("orders_created").on(table.created),
+  ],
+);
+
+/** One row for every seat that is gone. The key makes it impossible to sell a seat twice. */
+export const orderSeats = pgTable(
+  "order_seats",
+  {
+    show: text()
+      .notNull()
+      .references(() => shows.id, { onDelete: "cascade" }),
+    seat: text().notNull(),
+    order: text()
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.show, table.seat] }),
+    index("order_seats_order").on(table.order),
+  ],
+);
+
 /** owner: everything. manager: films, times, orders. door: checks tickets and nothing else. */
 export type Role = "owner" | "manager" | "door";
 
@@ -189,3 +252,4 @@ export type CinemaRow = typeof cinemas.$inferSelect;
 export type HallRow = typeof halls.$inferSelect;
 export type FilmRow = typeof films.$inferSelect;
 export type ShowRow = typeof shows.$inferSelect;
+export type OrderRow = typeof orders.$inferSelect;

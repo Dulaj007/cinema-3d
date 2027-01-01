@@ -126,6 +126,17 @@ export async function savePages(_: State, data: FormData): Promise<State> {
   return { ok: "Saved. The site shows it already." };
 }
 
+export async function saveSales(_: State, data: FormData): Promise<State> {
+  const me = await requireAdmin();
+  const { text, on, number } = reader(data);
+  const release = number("release") ?? -1;
+  if (release < 0 || release > 1440)
+    return { fields: { release: "Minutes, for example 30." } };
+  await keep("sales", { counter: on("counter"), release, rules: text("rules", 500) });
+  await note(me, "changed how tickets are sold");
+  return { ok: "Saved. The site shows it already." };
+}
+
 export async function saveState(_: State, data: FormData): Promise<State> {
   const me = await requireAdmin();
   const sample = reader(data).on("sample");

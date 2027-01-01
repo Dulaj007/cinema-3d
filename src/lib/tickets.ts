@@ -26,6 +26,14 @@ export interface Ticket {
   total: number;
   name: string;
   sample: boolean;
+  /** Address of the order on the server. Missing on samples, which are only on this phone. */
+  order?: string;
+  /** Rupees that are paid at the counter. */
+  due?: number;
+  /** Until when the seats are kept for somebody who pays at the counter. */
+  until?: number;
+  /** The cinema has cancelled it. */
+  gone?: boolean;
 }
 
 const KEY = "cinema3d:tickets";
@@ -65,7 +73,19 @@ function write(list: Ticket[]) {
   listeners.forEach((listener) => listener());
 }
 
-export const keepTicket = (ticket: Ticket) => write([ticket, ...read()]);
+/** Saves a ticket, or what has changed about one that is here already. */
+export const keepTicket = (ticket: Ticket) => {
+  const list = read();
+  const at = list.findIndex(({ code }) => code === ticket.code);
+  if (at < 0) write([ticket, ...list]);
+  else if (JSON.stringify(list[at]) !== JSON.stringify(ticket))
+    write(list.with(at, ticket));
+};
+/** Changes a ticket only if it is on this phone. */
+export const updateTicket = (ticket: Ticket) => {
+  if (read().some(({ code }) => code === ticket.code)) keepTicket(ticket);
+};
+
 export const dropTicket = (code: string) =>
   write(read().filter((ticket) => ticket.code !== code));
 
@@ -81,9 +101,3 @@ function subscribe(listener: () => void) {
 /** Tickets on this phone, newest first. Undefined until the browser has looked. */
 export const useTickets = (): Ticket[] | undefined =>
   useSyncExternalStore<Ticket[] | undefined>(subscribe, read, () => undefined);
-
-/** Easy to read out loud on the phone: no 0, O, 1 or I. */
-export function newCode() {
-  const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  return `C3-${Array.from(crypto.getRandomValues(new Uint8Array(5)), (n) => letters[n % letters.length]).join("")}`;
-}

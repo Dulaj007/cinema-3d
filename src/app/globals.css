@@ -460,3 +460,23 @@
     opacity: 0;
   }
 }
+
+/* The counter prints the paper ticket and nothing around it. */
+@media print {
+  body:has(.paper) {
+    background: #fff;
+  }
+  body:has(.paper) * {
+    visibility: hidden;
+  }
+  .paper,
+  .paper * {
+    visibility: visible !important;
+  }
+  .paper {
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: 72mm;
+    padding: 2mm;
+  }
+}
