@@ -119,4 +119,8 @@ export const migrations: readonly string[] = [
     created timestamptz not null default now()
   );
   `,
+  `
+  alter table cinemas add column picture text not null default '';
+  alter table cinemas add column sample boolean not null default false;
+  `,
 ];

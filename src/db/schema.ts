@@ -42,8 +42,12 @@ export const cinemas = pgTable("cinemas", {
   lng: doublePrecision(),
   about: text().notNull().default(""),
   equipment: text().array().notNull().default([]),
+  /** Photo of the building or the foyer. */
+  picture: text().notNull().default(""),
   sort: integer().notNull().default(0),
   active: boolean().notNull().default(true),
+  /** Does not exist. Only shown while the samples are on. */
+  sample: boolean().notNull().default(false),
 });
 
 /** Ticket prices in rupees. A couple box is always sold as a whole. */

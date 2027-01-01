@@ -24,6 +24,9 @@ export interface Cinema {
   lng: number | null;
   about: string;
   equipment: string[];
+  picture: string;
+  /** Does not exist, and says so. */
+  sample: boolean;
   halls: Hall[];
 }
 
@@ -43,5 +46,7 @@ export const NOWHERE: Cinema = {
   lng: null,
   about: "",
   equipment: [],
+  picture: "",
+  sample: false,
   halls: [],
 };
