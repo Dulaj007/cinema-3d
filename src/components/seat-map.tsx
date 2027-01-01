@@ -152,13 +152,14 @@ export function SeatMap({ layout, taken, chosen, onTap }: Props) {
             if (seat) onTap(seat);
           }}
           onKeyDown={move}
-          className="seat-map relative mx-auto cursor-pointer select-none"
+          className="seat-map relative mx-auto cursor-pointer select-none [--finger:1] pointer-fine:[--finger:0]"
           style={
             {
-              // Large halls are wider than a phone. A seat never gets too small to read its number.
+              // Large halls are wider than a phone, and a finger pushes them to the side. With a
+              // mouse that is not possible, so everything fits.
               width: zoom
                 ? `max(210%, ${Math.round(width * 50)}px)`
-                : `max(100%, ${Math.round(width * 22)}px)`,
+                : `max(100%, calc(var(--finger) * ${Math.round(width * 22)}px))`,
               aspectRatio: `${width} / ${height}`,
               // One metre of the hall, for the size of the seats.
               "--m": `${100 / width}cqw`,

@@ -74,6 +74,12 @@ describe("the measured hall", () => {
 });
 
 describe("the view", () => {
+  it("prefers the middle among seats that are equally good", () => {
+    const row = ["E8", "E9", "E10", "E11", "E12", "E13"].map(seat);
+    const best = row.reduce((a, b) => (viewFrom(b).score > viewFrom(a).score ? b : a));
+    expect(Math.abs(best.x)).toBe(Math.min(...row.map(({ x }) => Math.abs(x))));
+  });
+
   it("is best in the middle, too close in front and slanted at the sides", () => {
     expect(viewFrom(seat("F12")).label).toBe("Best view");
     expect(viewFrom(seat("K12")).label).toBe("Close to the screen");

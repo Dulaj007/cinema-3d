@@ -218,7 +218,8 @@ export function viewFrom(seat: Seat, screen: Screen): View {
   const size = width > 52 ? (width - 52) / 45 : width < 40 ? (40 - width) / 40 : 0;
   const neck = Math.max(0, up - 27) / 22;
   const angle = Math.max(0, side - 8) / 45;
-  const score = Math.max(0, 1 - size - neck - angle);
+  // Among seats that are all comfortable, the one closer to the middle wins by a hair.
+  const score = Math.max(0, 1 - size - neck - angle - side / 2000);
   const label =
     score > 0.82
       ? "Best view"
