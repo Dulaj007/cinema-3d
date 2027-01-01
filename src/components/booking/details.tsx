@@ -42,11 +42,13 @@ const isEmail = (text: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(text);
 export function Details({
   ways,
   total,
+  known,
   till,
   onDone,
 }: {
   ways: Way[];
   total: number;
+  known?: Partial<Person>;
   till?: boolean;
   onDone: (person: Person) => Promise<BookAnswer | void>;
 }) {
@@ -149,6 +151,7 @@ export function Details({
               id={name}
               name={name}
               {...field}
+              defaultValue={known?.[name]}
               required={!till && (name !== "email" || needsMail)}
               aria-invalid={Boolean(errors[name])}
               aria-describedby={errors[name] || note ? `${name}-note` : undefined}

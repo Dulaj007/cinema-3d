@@ -43,6 +43,7 @@ export function Booking({
   ways,
   book,
   letGo,
+  known,
   till,
   now: server,
 }: {
@@ -57,6 +58,8 @@ export function Booking({
   book: (wish: BookWish) => Promise<BookAnswer>;
   /** Gives back the seats of an order that was not paid. */
   letGo?: (key: string) => Promise<{ seats: string[]; party: Party } | undefined>;
+  /** What a visitor who is signed in does not have to type. */
+  known?: Partial<Person>;
   /** An admin sells at the counter. */
   till?: boolean;
   now: number;
@@ -343,7 +346,7 @@ export function Booking({
         </div>
       ) : (
         <div className="wrap grid flex-1 content-start gap-8 pt-6 pb-16 md:grid-cols-[1fr_22rem] md:gap-16 md:pt-14">
-          <Details ways={ways} total={total} till={till} onDone={finish} />
+          <Details ways={ways} total={total} known={known} till={till} onDone={finish} />
           <aside className="order-first md:order-none">
             <div className="bg-panel flex gap-4 rounded-2xl p-4 md:block md:p-5">
               <Image

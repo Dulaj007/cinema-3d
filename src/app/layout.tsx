@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
 import type { ReactNode } from "react";
 import { SiteProvider } from "@/components/site";
+import { hasGoogle } from "@/server/google";
 import { getCinemas, getSite } from "@/server/site";
 import { SITE_URL } from "@/server/url";
 import "./globals.css";
@@ -72,6 +73,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             logo: name.logo,
             sample: state.sample,
             sales,
+            google: hasGoogle(),
             cinemas,
           }}
         >

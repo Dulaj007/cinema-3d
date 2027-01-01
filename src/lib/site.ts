@@ -95,6 +95,9 @@ Two seats behind low walls of your own, at the back of the hall and higher than 
 Where is my ticket?
 On the phone that you booked with, under “My tickets”. Show the code at the entrance.
 
+Do I need an account?
+No. If you sign in with Google, your tickets and saved films are on all your phones.
+
 Can I change or cancel?
 Please call the cinema. We need the code of your ticket.
 
@@ -104,6 +107,9 @@ Please call the cinema before you come and ask about the way up.`,
 
 ## Your tickets
 When you book, we keep the film, the seats, the price, your name, your phone number and your email address, so that the cinema can find your ticket and reach you when something changes. After two years only the seats and the price are left. A copy of the ticket is saved on your phone, and you can remove it there under “My tickets”.
+
+## Your profile
+You only need one if you want to. When you sign in with Google, they tell us your name, your email address and the address of your picture, and nothing else. We keep these with your tickets and the films that you save, so that they are on all your phones. You can delete your profile at any time at the bottom of its page. Without signing in, all of that stays on your phone.
 
 ## Payments
 Cards and wallets are handled by PayHere. Your card number goes straight to them, and we never see it. They tell us whether the payment has worked.

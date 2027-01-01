@@ -4,6 +4,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Fresh } from "@/components/fresh";
 import { JsonLd } from "@/components/json-ld";
+import { Save } from "@/components/save";
 import { FilmTimes, Remember } from "@/components/timetable";
 import { isComing, picture, type Film } from "@/lib/film";
 import { startsAt, type Show, type Week } from "@/lib/shows";
@@ -132,14 +133,17 @@ export default async function Page(props: Props) {
                 </div>
               ))}
             </dl>
-            <a
-              href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${film.title} official trailer`)}`}
-              target="_blank"
-              rel="noopener"
-              className="ghost mt-7"
-            >
-              Trailer on YouTube <ExternalLink className="size-4" aria-hidden />
-            </a>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Save film={film} words />
+              <a
+                href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${film.title} official trailer`)}`}
+                target="_blank"
+                rel="noopener"
+                className="ghost"
+              >
+                Trailer on YouTube <ExternalLink className="size-4" aria-hidden />
+              </a>
+            </div>
           </div>
           <aside className="hidden lg:block">
             <div className="sticky top-24 rounded-3xl bg-[#16131bf5] p-7">

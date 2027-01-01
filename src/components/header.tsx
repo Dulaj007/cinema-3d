@@ -2,10 +2,11 @@
 
 import { Phone } from "lucide-react";
 import Link from "next/link";
+import { useSync } from "@/lib/me";
 import { tel } from "@/lib/site";
 import { CinemaSwitch } from "./cinema-switch";
 import { Logo } from "./logo";
-import { TopLinks } from "./nav";
+import { ProfileLink, TopLinks } from "./nav";
 import { useCinema, useSite } from "./site";
 
 /** Says that the times are samples, for as long as they are. */
@@ -33,6 +34,7 @@ export function PreviewNote() {
 }
 
 export function Header() {
+  useSync();
   const { name } = useSite();
   const { phone } = useCinema();
   return (
@@ -53,6 +55,7 @@ export function Header() {
               <Phone className="size-5" strokeWidth={1.8} aria-hidden />
             </a>
           )}
+          <ProfileLink />
           <Link href="/schedule" className="cta min-h-11 px-5 py-2 text-[15px]">
             Book
           </Link>

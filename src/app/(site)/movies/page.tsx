@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Fresh } from "@/components/fresh";
 import { NowShowing } from "@/components/now-showing";
+import { Save } from "@/components/save";
 import { Heading } from "@/components/sections";
 import { opening, picture } from "@/lib/film";
 import { rightNow } from "@/lib/time";
@@ -34,7 +35,7 @@ export default async function Page() {
         <Heading title="Coming soon" />
         <ul className="mt-8 grid gap-4 md:grid-cols-2 md:gap-5">
           {comingAfter(films, week[0].day).map((film) => (
-            <li key={film.slug}>
+            <li key={film.slug} className="relative">
               <Link
                 href={`/movies/${film.slug}`}
                 className="group relative flex aspect-[2.1/1] items-end overflow-hidden rounded-2xl p-5 md:rounded-3xl md:p-7"
@@ -60,6 +61,7 @@ export default async function Page() {
                   </span>
                 </span>
               </Link>
+              <Save film={film} className="absolute top-3 right-3" />
             </li>
           ))}
         </ul>

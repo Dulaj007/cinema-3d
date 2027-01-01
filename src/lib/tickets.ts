@@ -81,6 +81,23 @@ export const keepTicket = (ticket: Ticket) => {
   else if (JSON.stringify(list[at]) !== JSON.stringify(ticket))
     write(list.with(at, ticket));
 };
+/** The same for everything that is in a profile. */
+export function keepTickets(list: Ticket[]) {
+  const fresh = new Map(list.map((ticket) => [ticket.code, ticket]));
+  const here = read().map((ticket) => {
+    const other = fresh.get(ticket.code);
+    fresh.delete(ticket.code);
+    return other ?? ticket;
+  });
+  if (list.length) write([...fresh.values(), ...here]);
+}
+
+/** All tickets on this phone, for code that is not a component. */
+export const phoneTickets = () => read();
+
+/** Takes away what the server has too, and leaves the samples. */
+export const dropOrders = () => write(read().filter(({ order }) => !order));
+
 /** Changes a ticket only if it is on this phone. */
 export const updateTicket = (ticket: Ticket) => {
   if (read().some(({ code }) => code === ticket.code)) keepTicket(ticket);
