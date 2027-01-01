@@ -1,12 +1,14 @@
-# Misty Lite Cinema
+# Cinema 3D
 
-**A booking site for the cinema in Nawalapitiya, Sri Lanka. Made for phones, with the view from every seat in 3D.**
+**A booking site for cinemas in Sri Lanka. Made for phones, with the view from every seat in 3D.**
 
 [Open the site](https://misty-lite-cinema.vercel.app)
 
 ![Home page with the film King](docs/home.webp)
 
-> **This is a proposal.** The cinema is real, and so are its hall, address and phone number. Show times and taken seats are samples, and tickets are not valid. For real tickets call the cinema.
+> **The site runs with sample data.** The first cinema is real, and so are its hall, address and phone number. Show times and taken seats are samples, and tickets are not valid. For real tickets call the cinema.
+
+> Version 3 is being built: one product for every cinema, with a database, an admin panel and real payments. The [issues](https://github.com/Dulaj007/cinema-3d/issues) say what is done.
 
 ## What it does
 
