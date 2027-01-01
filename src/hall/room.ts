@@ -1,5 +1,6 @@
-import { BOXES, BOX_ROWS, HALL, MEASURED, SCREEN, SEAT_ROWS, type Seat } from "./layout";
+import { BOXES, BOX_ROWS, type Layout, type Room, type Seat } from "./layout";
 import { Builder, type Mesh, type Vec } from "./mesh";
+import { CELL } from "./plan";
 
 /** What a surface is made of. The numbers are the same in shader.ts. */
 export const M = {
@@ -24,16 +25,14 @@ export const M = {
   screen: 20,
 } as const;
 
-const PILLARS = [0, 1, 2, 3, 4, 5].map((n) => 3.8 + 3.04 * n);
 /** Height of the ledge with the lights, of the red band above it and of the big panels. */
-const Y = { ledge: 3.12, band: 3.53, panel: 4.13, cornice: 7.3 };
-
-const seatRow = (row: string) => MEASURED.seats.find((seat) => seat.row === row)!;
+const Y = { ledge: 3.12, band: 3.53, panel: 4.13 };
 
 /** Everything that never moves: walls, floor, ceiling, screen, couple boxes. */
-export function buildRoom(): Mesh {
+export function buildRoom({ plan, screen, room, seats }: Layout): Mesh {
   const b = new Builder();
-  const { front, back, ceiling, wall, stage } = HALL;
+  const { front, back, ceiling, wall, stage } = room;
+  const measured = plan.model === "measured";
 
   // ceiling and the two ends of the hall
   b.quad(
@@ -57,12 +56,19 @@ export function buildRoom(): Mesh {
     [wall, ceiling, back],
     M.panel,
   );
-  b.box([-0.9, 5.75, back - 0.06], [0.9, 6.65, back], M.paint, 0, "n");
+  // the window of the projector
+  b.box(
+    [-0.9, ceiling - 1.84, back - 0.06],
+    [0.9, ceiling - 0.94, back],
+    M.paint,
+    0,
+    "n",
+  );
   b.quad(
-    [0.35, 6.02, back - 0.08],
-    [-0.35, 6.02, back - 0.08],
-    [-0.35, 6.4, back - 0.08],
-    [0.35, 6.4, back - 0.08],
+    [0.35, ceiling - 1.57, back - 0.08],
+    [-0.35, ceiling - 1.57, back - 0.08],
+    [-0.35, ceiling - 1.19, back - 0.08],
+    [0.35, ceiling - 1.19, back - 0.08],
     M.lamp,
     0.5,
   );
@@ -70,38 +76,43 @@ export function buildRoom(): Mesh {
 
   // the curved screen and its black frame
   const columns = 24;
-  const half = SCREEN.width / 2;
-  const bend = (x: number) => -SCREEN.curve * (1 - (x / half) ** 2);
+  const depth = screen.curve + 0.1;
+  const half = screen.width / 2;
+  const bend = (x: number) => -screen.curve * (1 - (x / half) ** 2);
   for (let i = 0; i < columns; i++) {
-    const [x0, x1] = [i, i + 1].map((k) => -half + (k / columns) * SCREEN.width);
+    const [x0, x1] = [i, i + 1].map((k) => -half + (k / columns) * screen.width);
     b.quad(
-      [x0, SCREEN.bottom, bend(x0)],
-      [x1, SCREEN.bottom, bend(x1)],
-      [x1, SCREEN.top, bend(x1)],
-      [x0, SCREEN.top, bend(x0)],
+      [x0, screen.bottom, bend(x0)],
+      [x1, screen.bottom, bend(x1)],
+      [x1, screen.top, bend(x1)],
+      [x0, screen.top, bend(x0)],
       M.screen,
     );
   }
   for (const s of [-1, 1])
     b.box(
-      [s > 0 ? half : -half - 0.16, SCREEN.bottom - 0.12, -0.7],
-      [s > 0 ? half + 0.16 : -half, SCREEN.top + 0.12, 0.05],
+      [s > 0 ? half : -half - 0.16, screen.bottom - 0.12, -depth],
+      [s > 0 ? half + 0.16 : -half, screen.top + 0.12, 0.05],
       M.black,
       0,
       "bn",
     );
-  b.box([-half, SCREEN.top, -0.7], [half, SCREEN.top + 0.14, 0.02], M.black, 0, "n");
+  b.box([-half, screen.top, -depth], [half, screen.top + 0.14, 0.02], M.black, 0, "n");
   b.box(
-    [-half, SCREEN.bottom - 0.14, -0.7],
-    [half, SCREEN.bottom, 0.02],
+    [-half, screen.bottom - 0.14, -depth],
+    [half, screen.bottom, 0.02],
     M.black,
     0,
     "n",
   );
 
-  for (const s of [-1, 1]) buildSide(b, s);
-  buildFloor(b);
-  buildBoxes(b);
+  for (const s of [-1, 1]) buildSide(b, s, room);
+  buildFloor(b, room, measured);
+  if (!measured) {
+    buildBoxes(b, seats, room);
+    return b.build();
+  }
+  buildMeasuredBoxes(b, room);
 
   // the oil lamp and the lectern that stand on the stage
   lathe(
@@ -131,8 +142,9 @@ export function buildRoom(): Mesh {
 }
 
 /** One long wall with pillars, light ledge, panels, speakers and fans. `s` is -1 for left. */
-function buildSide(b: Builder, s: number) {
-  const { front, back, ceiling, wall, pillar } = HALL;
+function buildSide(b: Builder, s: number, room: Room) {
+  const { front, back, ceiling, wall, pillar, pillars } = room;
+  const cornice = ceiling - 0.29;
   /** A flat piece that looks into the hall. */
   const face = (
     depth: number,
@@ -162,31 +174,31 @@ function buildSide(b: Builder, s: number) {
   };
 
   face(wall, front, back, 0, ceiling, M.paint);
-  block(6.5, wall, Y.cornice, ceiling, front, back, M.paint);
-  block(6.47, wall, Y.ledge, Y.band, front, back, M.paint);
+  block(wall - 0.17, wall, cornice, ceiling, front, back, M.paint);
+  block(wall - 0.2, wall, Y.ledge, Y.band, front, back, M.paint);
   face(wall - 0.012, 3.35, back, Y.band, Y.panel, M.band);
 
-  const stops = [front, ...PILLARS, back];
+  const stops = [front, ...pillars, back];
   for (let i = 0; i + 1 < stops.length; i++) {
     const [z0, z1] = [
       stops[i] + (i ? 0.2 : 0),
       stops[i + 1] - (i + 2 < stops.length ? 0.2 : 0),
     ];
-    const base = Math.max(floorAt(z0), floorAt(z1)) + 0.62;
+    const base = Math.max(floorAt(room, z0), floorAt(room, z1)) + 0.62;
     face(
       wall - 0.03,
       z0 + 0.1,
       z1 - 0.1,
       i ? Y.panel : Y.band + 0.1,
-      Y.cornice - 0.04,
+      cornice - 0.04,
       M.panel,
     );
     if (base < 2.6) face(wall - 0.03, z0 + 0.1, z1 - 0.1, base, Y.ledge - 0.1, M.panel);
     if (i) {
       const middle = (z0 + z1) / 2;
       block(
-        6.52,
-        6.56,
+        wall - 0.15,
+        wall - 0.11,
         Y.band + 0.01,
         Y.band + 0.045,
         middle - 0.6,
@@ -195,7 +207,7 @@ function buildSide(b: Builder, s: number) {
       );
     }
   }
-  PILLARS.forEach((z, n) => {
+  pillars.forEach((z, n) => {
     block(pillar, wall, 0, ceiling, z - 0.2, z + 0.2, M.paint, 1);
     block(pillar - 0.09, pillar, 3.22, 3.42, z - 0.04, z + 0.04, M.plastic);
     b.quad(
@@ -206,7 +218,10 @@ function buildSide(b: Builder, s: number) {
       M.lamp,
       1,
     );
-    if (n < 5) block(6.34, 6.6, 3.98, 4.42, z + 0.34, z + 0.64, M.plastic, 1);
+    // Where the floor is high, speakers and fans would be between the heads.
+    if (floorAt(room, z) > 1.7) return;
+    if (n < pillars.length - 1)
+      block(wall - 0.33, wall - 0.07, 3.98, 4.42, z + 0.34, z + 0.64, M.plastic, 1);
     // the fan: a bracket, a hub and three blades that face the seats
     if (n > 0) {
       const hub: Vec = [s * (pillar - 0.42), 4.02, z];
@@ -231,26 +246,20 @@ function buildSide(b: Builder, s: number) {
       }
     }
   });
-  for (const z of [14.45, 17.5])
+  for (const z of [back * 0.67523, back * 0.81776])
     b.soft([0.12, 0.16, 0.5], 0.04, 2, M.white, 0, (p) => [
-      s * 6.42 + p[0],
+      s * (wall - 0.25) + p[0],
       3.18 + p[1],
       z + p[2],
     ]);
 }
 
-/** Steps in the floor: one per row, then up to the couple boxes. */
-function floorAt(z: number): number {
-  const { B, A } = BOXES.rows;
-  if (z > A.wall) return A.floor;
-  if (z > B.wall) return B.floor;
-  const row = SEAT_ROWS.findIndex((r) => z < seatRow(r).z + 0.12);
-  return row < 0 ? seatRow("C").y : seatRow(SEAT_ROWS[row]).y;
-}
+/** Height of the floor at a distance from the screen. */
+const floorAt = ({ steps }: Room, z: number) =>
+  (steps.find((step) => z < step.to) ?? steps[steps.length - 1]).y;
 
-function buildFloor(b: Builder) {
-  const { wall, back, stage } = HALL;
-  const { B, A } = BOXES.rows;
+/** Steps in the floor: one for every row, and stairs in the aisles where a step is too high. */
+function buildFloor(b: Builder, { wall, steps, aisles, back }: Room, measured: boolean) {
   const step = (
     x0: number,
     x1: number,
@@ -263,15 +272,32 @@ function buildFloor(b: Builder) {
     if (y > from)
       b.quad([x1, from, z0], [x0, from, z0], [x0, y, z0], [x1, y, z0], M.floor, 1);
   };
-  let z = stage.edge;
-  let y = 0;
-  for (const row of SEAT_ROWS) {
-    const seat = seatRow(row);
-    const end = row === "C" ? B.wall : seat.z + 0.12;
-    step(-wall, wall, z, end, seat.y, y);
-    [z, y] = [end, seat.y];
+  let before = 0;
+  for (const { from, to, y } of measured ? steps.slice(0, -2) : steps) {
+    step(-wall, wall, from, to, y, before);
+    const parts = Math.ceil((y - before) / 0.19);
+    if (!measured && parts > 1)
+      for (const [x0, x1] of aisles)
+        // The lower steps stand in front of the edge, on the floor of the row before.
+        for (let i = 1; i < parts; i++) {
+          const top = before + ((y - before) * i) / parts;
+          const start = from - (parts - i) * 0.28;
+          b.box([x0, before, start], [x1, top, from], M.floor, 1, "b");
+          b.quad(
+            [x0, top + 0.002, start + 0.28],
+            [x1, top + 0.002, start + 0.28],
+            [x1, top + 0.002, start],
+            [x0, top + 0.002, start],
+            M.floor,
+          );
+        }
+    before = y;
   }
+  if (!measured) return;
+
   // Boxes left and right of the aisle, and stairs between them.
+  const y = before;
+  const { B, A } = BOXES.rows;
   const [left, right] = [0.63, BOXES.right[0]];
   for (const [x0, x1] of [
     [-wall, left],
@@ -296,18 +322,107 @@ function buildFloor(b: Builder) {
   step(left, right, B.wall, B.wall + 0.1, y, y);
 }
 
+/** Half as thick as the walls of a couple box. */
+const THIN = 0.025;
+
+/** The wall between two boxes. Its front corner is cut off. */
+function divide(b: Builder, x: number, floor: number, wall: number, end: number) {
+  const top = floor + BOXES.wallHeight;
+  for (const side of [-1, 1]) {
+    const at = x + side * THIN;
+    b.quad(
+      [at, floor, wall + 0.26],
+      [at, floor, end],
+      [at, top, end],
+      [at, top, wall + 0.26],
+      M.partition,
+    );
+    b.quad(
+      [at, floor, wall],
+      [at, floor, wall + 0.26],
+      [at, top, wall + 0.26],
+      [at, top - 0.28, wall],
+      M.partition,
+    );
+  }
+  b.box([x - 0.035, top, wall + 0.26], [x + 0.035, top + 0.03, end], M.trim);
+  b.quad(
+    [x - 0.035, top - 0.25, wall],
+    [x + 0.035, top - 0.25, wall],
+    [x + 0.035, top + 0.03, wall + 0.26],
+    [x - 0.035, top + 0.03, wall + 0.26],
+    M.trim,
+  );
+}
+
+/** A sofa for two. `seat` is the rear side of its backrest. */
+function sofa(b: Builder, x: number, floor: number, seat: number, half: number) {
+  const place =
+    (y: number, z: number, lean = 0) =>
+    (p: Vec): Vec => [x + p[0], floor + y + p[1], seat + z + p[2] + p[1] * lean];
+  b.soft([half, 0.12, 0.3], 0.07, 2, M.seat, 0.3, place(0.32, -0.42));
+  b.soft(
+    [half, 0.32, 0.085],
+    0.08,
+    2,
+    M.seat,
+    (p) => 0.5 + p[1] * 1.6,
+    place(0.68, -0.09, 0.2),
+  );
+  b.box(
+    [x - half + 0.05, floor, seat - 0.62],
+    [x + half - 0.05, floor + 0.22, seat - 0.1],
+    M.black,
+    0,
+    "bt",
+  );
+}
+
+/** The couple boxes of a built hall, by the middle of every box. */
+const boxesOf = (seats: readonly Seat[]) =>
+  seats.flatMap((seat, i) =>
+    seat.box && seats[i + 1]?.box === seat.box
+      ? { ...seat, x: (seat.x + seats[i + 1].x) / 2 }
+      : [],
+  );
+
+function buildBoxes(b: Builder, seats: readonly Seat[], { steps }: Room) {
+  const boxes = boxesOf(seats);
+  steps.forEach(({ row, from, y }, i) => {
+    const here = boxes.filter((box) => box.row === row);
+    if (!here.length) return;
+    const wall = from + 0.06;
+    const top = y + BOXES.wallHeight;
+    for (const { x, z } of here) {
+      b.box(
+        [x - CELL, steps[i - 1]?.y ?? 0, wall - THIN],
+        [x + CELL, top, wall + THIN],
+        M.partition,
+        0,
+        "tb",
+      );
+      b.box([x - CELL, top, wall - 0.04], [x + CELL, top + 0.035, wall + 0.04], M.trim);
+      sofa(b, x, y, z, 0.5);
+    }
+    const edges = new Set(
+      here.flatMap(({ x }) => [x - CELL, x + CELL]).map((x) => Math.round(x * 100) / 100),
+    );
+    for (const x of edges) divide(b, x, y, wall, here[0].z + 0.1);
+  });
+}
+
 /** The low walls around the couple boxes, and a sofa in each of them. */
-function buildBoxes(b: Builder) {
+function buildMeasuredBoxes(b: Builder, { pillar, steps }: Room) {
   const { left, right, rows, wallHeight } = BOXES;
-  const t = 0.025;
+  const t = THIN;
   for (const row of ["B", "A"] as const) {
     const { wall, floor, seat } = rows[row];
     const top = floor + wallHeight;
-    const low = row === "B" ? seatRow("C").y : rows.B.floor;
+    const low = row === "B" ? steps[steps.length - 3].y : rows.B.floor;
     const rail = (a: Vec, c: Vec) => b.box(a, c, M.trim);
     for (const [x0, x1] of [
-      [-HALL.pillar, row === "B" ? 0.63 : left.at(-1)!],
-      [right[0], HALL.pillar],
+      [-pillar, row === "B" ? 0.63 : left.at(-1)!],
+      [right[0], pillar],
     ]) {
       b.box([x0, low, wall - t], [x1, top, wall + t], M.partition, 0, "tb");
       rail([x0, top, wall - 0.04], [x1, top + 0.035, wall + 0.04]);
@@ -316,59 +431,11 @@ function buildBoxes(b: Builder) {
       b.box([0.63 - t, low, wall], [0.63 + t, top, wall + 0.55], M.partition, 0, "tbn");
       rail([0.63 - 0.04, top, wall], [0.63 + 0.04, top + 0.035, wall + 0.55]);
     }
-    for (const x of [...left, ...right]) {
-      const end = wall + 1.55;
-      // The front corner of every wall is cut off.
-      for (const side of [-1, 1]) {
-        const at = x + side * t;
-        b.quad(
-          [at, floor, wall + 0.26],
-          [at, floor, end],
-          [at, top, end],
-          [at, top, wall + 0.26],
-          M.partition,
-        );
-        b.quad(
-          [at, floor, wall],
-          [at, floor, wall + 0.26],
-          [at, top, wall + 0.26],
-          [at, top - 0.28, wall],
-          M.partition,
-        );
-      }
-      rail([x - 0.035, top, wall + 0.26], [x + 0.035, top + 0.03, end]);
-      b.quad(
-        [x - 0.035, top - 0.25, wall],
-        [x + 0.035, top - 0.25, wall],
-        [x + 0.035, top + 0.03, wall + 0.26],
-        [x - 0.035, top + 0.03, wall + 0.26],
-        M.trim,
-      );
-    }
+    for (const x of [...left, ...right]) divide(b, x, floor, wall, wall + 1.55);
     const middles = [left, right].flatMap((walls) =>
       walls.slice(1).map((to, i) => (walls[i] + to) / 2),
     );
-    for (const x of middles) {
-      const place =
-        (y: number, z: number, lean = 0) =>
-        (p: Vec): Vec => [x + p[0], floor + y + p[1], seat + z + p[2] + p[1] * lean];
-      b.soft([0.6, 0.12, 0.3], 0.07, 2, M.seat, 0.3, place(0.32, -0.42));
-      b.soft(
-        [0.6, 0.32, 0.085],
-        0.08,
-        2,
-        M.seat,
-        (p) => 0.5 + p[1] * 1.6,
-        place(0.68, -0.09, 0.2),
-      );
-      b.box(
-        [x - 0.55, floor, seat - 0.62],
-        [x + 0.55, floor + 0.22, seat - 0.1],
-        M.black,
-        0,
-        "bt",
-      );
-    }
+    for (const x of middles) sofa(b, x, floor, seat, 0.6);
   }
 }
 
@@ -510,7 +577,7 @@ export interface Label {
 }
 
 /** The numbers on the backs of the seats and on the walls of the couple boxes. */
-export function buildLabels(): Label[] {
+export function buildLabels({ plan, seats, room }: Layout): Label[] {
   const labels: Label[] = [];
   const add = (seat: Seat) =>
     labels.push({
@@ -520,10 +587,24 @@ export function buildLabels(): Label[] {
       up: [0, 0.045, 0.008],
       yellow: false,
     });
-  for (const seat of MEASURED.seats) if (seat.kind === "seat") add(seat);
+  for (const seat of seats) if (seat.kind === "seat") add(seat);
+  const two = (n: number) => String(n).padStart(2, "0");
+  if (plan.model === "built") {
+    for (const { row, box, x, y } of boxesOf(seats)) {
+      const wall = room.steps.find((step) => step.row === row)!.from + 0.06;
+      const [from, to] = box!.slice(row.length).split("-").map(Number);
+      labels.push({
+        text: `${row} ${two(from)}-${two(to)}`,
+        at: [x - CELL + 0.03, y + 0.62, wall + 0.52],
+        right: [0, 0, -0.2],
+        up: [0, 0.2, 0],
+        yellow: true,
+      });
+    }
+    return labels;
+  }
   for (const row of BOX_ROWS as ("A" | "B")[]) {
     const { wall, floor } = BOXES.rows[row];
-    const two = (n: number) => String(n).padStart(2, "0");
     [...BOXES.left.slice(0, -1), ...BOXES.right.slice(1)].forEach((x, i) => {
       const s = i < 4 ? 1 : -1;
       const n = BOXES.numbers[i];

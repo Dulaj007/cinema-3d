@@ -61,9 +61,10 @@ export const getWeek = cache(async (now: number): Promise<Week> => {
         eq(shows.closed, false),
         eq(halls.active, true),
         eq(films.hidden, false),
+        state.sample ? undefined : eq(shows.sample, false),
       ),
     )
-    .orderBy(asc(shows.starts), asc(halls.sort));
+    .orderBy(asc(shows.starts), asc(halls.cinema), asc(halls.sort), asc(halls.id));
   return weekOf(
     rows.map(({ show, hall }) => publicShow(show, hall)),
     now,
@@ -74,7 +75,8 @@ export const getWeek = cache(async (now: number): Promise<Week> => {
 /** One show with everything that is needed to sell seats for it. */
 export async function getShow(id: string) {
   // A page for a sample show can be the first thing that a new copy of the program has to do.
-  if ((await getSite()).state.sample) await addSamples(Date.now());
+  const { sample } = (await getSite()).state;
+  if (sample) await addSamples(Date.now());
   const [row] = await (
     await db()
   )
@@ -83,7 +85,7 @@ export async function getShow(id: string) {
     .innerJoin(halls, eq(shows.hall, halls.id))
     .innerJoin(films, eq(shows.film, films.slug))
     .where(eq(shows.id, id));
-  if (!row) return undefined;
+  if (!row || (row.show.sample && !sample)) return undefined;
   const { show, hall, film } = row;
   return {
     show: publicShow(show, hall),
@@ -127,7 +129,7 @@ function publicShow(show: ShowRow, hall: HallRow): Show {
  * Keeps the sample halls busy: adds the days that are missing at the end of the week. Days that
  * somebody has changed in the admin panel stay as they are.
  */
-const addSamples = cache(async (now: number) => {
+export const addSamples = cache(async (now: number) => {
   const database = await db();
   const today = dayAt(now);
   const last = addDays(today, DAYS_AHEAD - 1);

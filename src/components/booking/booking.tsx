@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { HallView } from "@/components/hall-view";
-import { Legend, SeatMap } from "@/components/seat-map";
+import { Legend, SeatMap, shapeOf } from "@/components/seat-map";
 import { useSite } from "@/components/site";
 import { useNow } from "@/components/time";
 import type { Prices } from "@/db/schema";
@@ -221,7 +221,10 @@ export function Booking({
                 <Sparkles className="text-glow size-4" aria-hidden /> Best
               </button>
             </div>
-            <div className="mt-3 w-full self-center lg:mt-6 lg:max-w-[calc((100svh-24rem)*1.14)]">
+            <div
+              className="mt-3 w-full self-center lg:mt-6 lg:max-w-[calc((100svh-24rem)*var(--shape))]"
+              style={{ "--shape": shapeOf(layout) } as React.CSSProperties}
+            >
               <SeatMap
                 layout={layout}
                 taken={taken}
@@ -230,7 +233,7 @@ export function Booking({
               />
             </div>
             <div className="mt-3 lg:mt-5">
-              <Legend />
+              <Legend boxes={layout.rows.some((row) => row.kind === "box")} />
             </div>
             <div className="border-line fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t bg-[#15111af7] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:mt-6 lg:border-0 lg:bg-transparent lg:px-0 lg:pt-2 lg:pb-0">
               <p aria-live="polite" className="min-w-0 leading-tight">

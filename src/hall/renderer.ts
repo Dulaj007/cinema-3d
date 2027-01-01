@@ -8,7 +8,7 @@ import {
 } from "./layout";
 import { STRIDE, camera, type Mesh, type Vec } from "./mesh";
 import { buildLabels, buildPerson, buildRoom, buildSeat } from "./room";
-import { FRAGMENT, LABEL_FRAGMENT, LABEL_VERTEX, VERTEX } from "./shader";
+import { LABEL_FRAGMENT, LABEL_VERTEX, VERTEX, fragment } from "./shader";
 
 export interface HallOptions {
   /** Without one it is the measured hall. */
@@ -68,22 +68,23 @@ export async function createHall(
     failIfMajorPerformanceCaveat: true,
   });
   if (!gl) return null;
-  const { seats, screen } = options.layout ?? MEASURED;
+  const layout = options.layout ?? MEASURED;
+  const { seats, screen } = layout;
 
   // The graphics card translates the programs and the picture arrives while the walls go up.
   const programs = [
-    compile(gl, VERTEX, FRAGMENT),
+    compile(gl, VERTEX, fragment(layout)),
     compile(gl, LABEL_VERTEX, LABEL_FRAGMENT),
   ];
   new Image().src = options.film;
   await pause();
-  const walls = upload(gl, buildRoom());
+  const walls = upload(gl, buildRoom(layout));
   await pause();
   const chairs = upload(gl, buildSeat(), true);
   await pause();
   const people = upload(gl, buildPerson(), true);
   await pause();
-  const labels = uploadLabels(gl);
+  const labels = uploadLabels(gl, layout);
   const [room, text] = [await link(gl, programs[0]), await link(gl, programs[1])];
   if (!room || !text) return null;
 
@@ -239,6 +240,7 @@ export async function createHall(
     image.decoding = "async";
     image.onload = () => {
       if (!alive) return;
+      const source = cut(image, screen.width / screen.height);
       gl!.bindTexture(gl!.TEXTURE_2D, picture);
       gl!.pixelStorei(gl!.UNPACK_FLIP_Y_WEBGL, true);
       gl!.texImage2D(
@@ -247,7 +249,7 @@ export async function createHall(
         gl!.SRGB8_ALPHA8,
         gl!.RGBA,
         gl!.UNSIGNED_BYTE,
-        image,
+        source,
       );
       gl!.pixelStorei(gl!.UNPACK_FLIP_Y_WEBGL, false);
       gl!.generateMipmap(gl!.TEXTURE_2D);
@@ -360,6 +362,19 @@ export function random(text: string): number {
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
 }
 
+/** The middle of a picture, in the shape of a screen. */
+function cut(image: HTMLImageElement, shape: number): TexImageSource {
+  const { naturalWidth: w, naturalHeight: h } = image;
+  if (Math.abs(w / h / shape - 1) < 0.02) return image;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(Math.min(w, h * shape));
+  canvas.height = Math.round(Math.min(h, w / shape));
+  canvas
+    .getContext("2d")
+    ?.drawImage(image, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+  return canvas;
+}
+
 /** Dark pictures light the hall more than they would, or there would be nothing to see. */
 function powerOf(image: HTMLImageElement): number {
   const small = document.createElement("canvas");
@@ -463,8 +478,8 @@ function upload(gl: WebGL2RenderingContext, mesh: Mesh, many = false) {
 }
 
 /** Writes all numbers into one picture and hangs a small piece of it on every seat. */
-function uploadLabels(gl: WebGL2RenderingContext) {
-  const labels = buildLabels();
+function uploadLabels(gl: WebGL2RenderingContext, layout: Layout) {
+  const labels = buildLabels(layout);
   const [columns, cell, line] = [16, 64, 40];
   const canvas = document.createElement("canvas");
   canvas.width = columns * cell;

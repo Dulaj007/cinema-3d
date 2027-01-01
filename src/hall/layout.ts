@@ -7,6 +7,8 @@
  * z: from the screen towards the audience
  */
 
+import { build, type BuiltPlan } from "./plan";
+
 export type SeatKind = "seat" | "box";
 
 export interface Seat {
@@ -22,6 +24,7 @@ export interface Seat {
   z: number;
   /** Couple boxes are sold as a whole: "B7-8". */
   box?: string;
+  side?: "left" | "right";
 }
 
 export type Point = [x: number, y: number, z: number];
@@ -44,10 +47,27 @@ export interface Row {
   label: number;
 }
 
-/** How a hall is kept in the database. */
-export interface Plan {
+/** How a hall is kept in the database: drawn in the admin panel, or measured. */
+export type Plan =
+  | BuiltPlan
   /** The hall of the first cinema, measured from a photograph (docs/HALL.md). */
-  model: "measured";
+  | { model: "measured" };
+
+/** Walls, ceiling and floor. */
+export interface Room {
+  /** Faces of the pillars, and of the wall between them. */
+  pillar: number;
+  wall: number;
+  ceiling: number;
+  front: number;
+  back: number;
+  stage: { height: number; edge: number };
+  /** Where the pillars stand. */
+  pillars: number[];
+  /** The floor under every row, from the front to the back. */
+  steps: { from: number; to: number; y: number; row: string }[];
+  /** Strips without seats, from left to right. */
+  aisles: [from: number, to: number][];
 }
 
 export interface Layout {
@@ -59,8 +79,7 @@ export interface Layout {
   /** Seats in one row without an aisle or a wall between them. */
   blocks: readonly (readonly Seat[])[];
   screen: Screen;
-  /** Half the width of the floor. */
-  wall: number;
+  room: Room;
 }
 
 /*
@@ -75,7 +94,6 @@ export const SCREEN: Screen = {
   curve: 0.6,
 };
 export const HALL = {
-  /** Faces of the pillars, and of the wall between them. */
   pillar: 6.35,
   wall: 6.67,
   ceiling: 7.59,
@@ -145,13 +163,14 @@ function buildSeats(): Seat[] {
       for (const [number, side] of [
         [n + 1, -1],
         [n, 1],
-      ])
+      ] as const)
         seats.push({
           id: row + number,
           row,
           number,
           kind: "box",
           box,
+          side: side < 0 ? "left" : "right",
           x: spans[i] + side * 0.29,
           y: floor,
           z: seat,
@@ -240,7 +259,7 @@ function blocksOf(seats: readonly Seat[]): Seat[][] {
 function layout(
   plan: Plan,
   seats: Seat[],
-  rest: Pick<Layout, "screen" | "wall">,
+  rest: Pick<Layout, "screen" | "room">,
   label: (row: string, kind: SeatKind) => number,
 ): Layout {
   const rows = new Map<string, Row>();
@@ -256,15 +275,48 @@ function layout(
   };
 }
 
+const SEATS = buildSeats();
+const rowAt = (row: string) => SEATS.find((seat) => seat.row === row)!;
+
 /** The measured hall: 210 seats. */
 export const MEASURED: Layout = layout(
   { model: "measured" },
-  buildSeats(),
-  { screen: SCREEN, wall: HALL.wall },
+  SEATS,
+  {
+    screen: SCREEN,
+    room: {
+      ...HALL,
+      pillars: [0, 1, 2, 3, 4, 5].map((n) => 3.8 + 3.04 * n),
+      steps: [
+        ...SEAT_ROWS.map((row, i) => ({
+          row,
+          from: i ? rowAt(SEAT_ROWS[i - 1]).z + 0.12 : HALL.stage.edge,
+          to: row === "C" ? BOXES.rows.B.wall : rowAt(row).z + 0.12,
+          y: rowAt(row).y,
+        })),
+        {
+          row: "B",
+          from: BOXES.rows.B.wall,
+          to: BOXES.rows.A.wall,
+          y: BOXES.rows.B.floor,
+        },
+        { row: "A", from: BOXES.rows.A.wall, to: HALL.back, y: BOXES.rows.A.floor },
+      ],
+      aisles: [[0.92, 1.62]],
+    },
+  },
   (_, kind) => (kind === "box" ? 0.86 : 1.265),
 );
 
+const known = new WeakMap<Plan, Layout>();
+
 /** The hall that a plan describes. */
-export function layoutOf(_plan: Plan): Layout {
-  return MEASURED;
+export function layoutOf(plan: Plan): Layout {
+  if (plan.model === "measured") return MEASURED;
+  const before = known.get(plan);
+  if (before) return before;
+  const { seats, screen, room, label } = build(plan);
+  const made = layout(plan, seats, { screen, room }, () => label);
+  known.set(plan, made);
+  return made;
 }

@@ -35,7 +35,9 @@ export function Card({
   className?: string;
 }) {
   return (
-    <section className={`bg-panel rounded-2xl p-5 md:rounded-3xl md:p-7 ${className}`}>
+    <section
+      className={`bg-panel min-w-0 rounded-2xl p-5 md:rounded-3xl md:p-7 ${className}`}
+    >
       {title && <h2 className="text-2xl">{title}</h2>}
       {text && (
         <p className="text-soft mt-1.5 max-w-2xl text-[15px] leading-relaxed">{text}</p>

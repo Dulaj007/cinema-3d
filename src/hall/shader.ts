@@ -1,4 +1,4 @@
-import { HALL, SCREEN } from "./layout";
+import type { Layout } from "./layout";
 
 const f = (n: number) => n.toFixed(4);
 
@@ -37,7 +37,19 @@ void main() {
   gl_Position = view * vec4(P, 1.);
 }`;
 
-export const FRAGMENT = `#version 300 es
+/** The light in a hall. Sizes of the hall are written into it as numbers, which costs nothing. */
+export const fragment = ({ plan, screen, room, rows }: Layout) => {
+  const seats = rows.filter((row) => row.kind === "seat");
+  const first = seats[0]?.z ?? 0;
+  const pitch = plan.model === "built" ? plan.pitch : 1.053;
+  /** 1 in an aisle, where no seat throws a shadow. */
+  const aisle = room.aisles
+    .map(
+      ([from, to]) =>
+        `smoothstep(${f(from - 0.2)}, ${f(from)}, P.x) * (1. - smoothstep(${f(to)}, ${f(to + 0.28)}, P.x))`,
+    )
+    .join(" + ");
+  return `#version 300 es
 precision highp float;
 precision highp sampler2D;
 uniform sampler2D film;
@@ -53,9 +65,11 @@ in float extra;
 flat in float who;
 out vec4 color;
 
-const vec2 HALF = vec2(${f(SCREEN.width / 2)}, ${f(SCREEN.height / 2)});
-const float MIDDLE = ${f(SCREEN.bottom + SCREEN.height / 2)};
-const vec3 LENS = vec3(0., 6.2, ${f(HALL.back - 0.2)});
+const vec2 HALF = vec2(${f(screen.width / 2)}, ${f(screen.height / 2)});
+const float MIDDLE = ${f(screen.bottom + screen.height / 2)};
+const vec3 LENS = vec3(0., ${f(room.ceiling - 1.39)}, ${f(room.back - 0.2)});
+/** The film lights the hall from a flat picture between the middle and the edges of the curved one. */
+const float FLAT = ${f(screen.curve / 2)};
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float noise(vec2 p) {
@@ -72,10 +86,10 @@ vec3 edge(vec3 a, vec3 b) {
   return cross(a, b) * (angle / sqrt(1. - c * c));
 }
 vec3 filmLight(vec3 p, vec3 n) {
-  vec3 a = normalize(vec3(-HALF.x, MIDDLE - HALF.y, -.3) - p), b = normalize(vec3(HALF.x, MIDDLE - HALF.y, -.3) - p);
-  vec3 c = normalize(vec3(HALF.x, MIDDLE + HALF.y, -.3) - p), d = normalize(vec3(-HALF.x, MIDDLE + HALF.y, -.3) - p);
+  vec3 a = normalize(vec3(-HALF.x, MIDDLE - HALF.y, -FLAT) - p), b = normalize(vec3(HALF.x, MIDDLE - HALF.y, -FLAT) - p);
+  vec3 c = normalize(vec3(HALF.x, MIDDLE + HALF.y, -FLAT) - p), d = normalize(vec3(-HALF.x, MIDDLE + HALF.y, -FLAT) - p);
   vec3 sum = (edge(a, b) + edge(b, c) + edge(c, d) + edge(d, a)) / 6.2832;
-  sum *= sign(p.z + .3);
+  sum *= sign(p.z + FLAT);
   float size = length(sum);
   float light = max(0., (size * size + dot(sum, n)) / (size + 1.));
   vec2 uv = clamp(onScreen(p.xy), .14, .86);
@@ -85,7 +99,7 @@ vec3 filmLight(vec3 p, vec3 n) {
 /** What a shiny surface mirrors of the screen. */
 vec3 mirror(vec3 p, vec3 r, float blur) {
   if (r.z > -.02) return vec3(0);
-  float t = (p.z + .3) / -r.z;
+  float t = (p.z + FLAT) / -r.z;
   vec2 uv = onScreen(p.xy + r.xy * t);
   vec2 soft = vec2(.02 + blur * .035);
   vec2 inside = smoothstep(-soft, soft, uv) * smoothstep(-soft, soft, 1. - uv);
@@ -95,7 +109,7 @@ vec3 mirror(vec3 p, vec3 r, float blur) {
 /** The beam of the projector in the mist: samples along the way of the eye. */
 vec3 beam(vec3 dir, float far, float grain) {
   vec3 sum = vec3(0);
-  float reach = min(far, 21.);
+  float reach = min(far, ${f(room.back - 0.4)});
   const int STEPS = 10;
   for (int i = 0; i < STEPS; i++) {
     vec3 p = eye + dir * reach * (float(i) + grain) / float(STEPS);
@@ -139,7 +153,7 @@ void main() {
     float s = sign(P.x);
     if (m == 0) {
       albedo = vec3(.115, .19, .25) * (.92 + .16 * noise(P.yz * vec2(1.3, 2.7) + P.x));
-      shade = 1. - .45 * exp(-(${f(HALL.ceiling)} - P.y) * 5.);
+      shade = 1. - .45 * exp(-(${f(room.ceiling)} - P.y) * 5.);
     } else if (m == 1) {
       float holes = lines(P.zy * 16., .2);
       albedo = vec3(.011, .012, .016) * (1. + .8 * holes) * (.85 + .3 * noise(P.zy * .8));
@@ -155,9 +169,9 @@ void main() {
       albedo = vec3(.145, .022, .036) * (.65 + .6 * worn);
       if (extra > .5) albedo *= .55;
       // It is dark under the seats, and on the way to the next step.
-      if (P.z > 6. && P.z < 15.5) {
-        float row = fract((P.z - 6.35) / 1.053);
-        float aisle = smoothstep(.72, .92, P.x) * (1. - smoothstep(1.62, 1.9, P.x));
+      if (P.z > ${f(first - 0.89)} && P.z < ${f((seats.at(-1)?.z ?? 0) + 0.186)}) {
+        float row = fract((P.z - ${f(first - 0.54)}) / ${f(pitch)});
+        float aisle = min(1., ${aisle || "0."});
         shade = mix(1. - .78 * smoothstep(.0, .25, row) * (1. - smoothstep(.5, .8, row)), 1., aisle);
       }
       shine = .025; blur = 5.5;
@@ -219,7 +233,7 @@ void main() {
     float red = mix(.05, 1., house);
     for (int i = 0; i < 2; i++) {
       float side = i == 0 ? -1. : 1.;
-      vec2 to = vec2(side * 6.5 - P.x, 3.62 - P.y);
+      vec2 to = vec2(side * ${f(room.wall - 0.17)} - P.x, 3.62 - P.y);
       float d = length(to) + .15;
       light += vec3(1., .05, .03) * red * .1 * max(0., dot(n.xy, to / d) + .1) / d * step(3.4, P.z + 1.);
     }
@@ -261,6 +275,7 @@ void main() {
   c = pow(c, vec3(1. / 2.2));
   color = vec4(c + (grain - .5) / 160., 1.);
 }`;
+};
 
 export const LABEL_VERTEX = `#version 300 es
 layout(location=0) in vec3 position;

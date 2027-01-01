@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Area, Form, Submit, Switch, Text } from "@/admin/form";
+import { Area, Do, Form, Submit, Switch, Text } from "@/admin/form";
 import { Card, Head } from "@/admin/parts";
 import { PictureField } from "@/admin/picture";
 import { requireAdmin } from "@/server/sessions";
 import { getSite } from "@/server/site";
 import {
+  removeSamples,
   saveContact,
   saveHome,
   saveName,
@@ -248,6 +249,16 @@ export default async function Page({
             />
             <Save />
           </Form>
+          <div className="border-line mt-7 border-t pt-6">
+            <p className="text-soft mb-4 max-w-2xl text-[15px]">
+              When you are ready, take away all of it: the made-up times, the sample films
+              that have no real times, and the example cinema. Your own films, cinemas and
+              times stay.
+            </p>
+            <Do action={removeSamples} sure="Remove all samples? They do not come back.">
+              Remove the samples
+            </Do>
+          </div>
         </Card>
       )}
     </>

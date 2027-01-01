@@ -1,8 +1,9 @@
 "use server";
 
 import { isEmail, reader, type State } from "@/admin/state";
+import { and, eq, inArray, notInArray } from "drizzle-orm";
 import { db } from "@/db";
-import { settings } from "@/db/schema";
+import { cinemas, films, halls, settings, shows } from "@/db/schema";
 import { links, questions, type Site } from "@/lib/site";
 import { changed } from "@/server/changed";
 import { readPicture, savePreview, saveSign } from "@/server/pictures";
@@ -133,4 +134,39 @@ export async function saveState(_: State, data: FormData): Promise<State> {
   return {
     ok: sample ? "Samples are on." : "Samples are off. Only your own times show now.",
   };
+}
+
+/** Takes away everything that came with a new site and that nobody uses. */
+export async function removeSamples(): Promise<State> {
+  const me = await requireAdmin();
+  const database = await db();
+  await database.transaction(async (tx) => {
+    await tx.delete(shows).where(eq(shows.sample, true));
+    const used = tx.select({ film: shows.film }).from(shows);
+    await tx
+      .delete(films)
+      .where(and(eq(films.sample, true), notInArray(films.slug, used)));
+    const invented = tx
+      .select({ id: cinemas.id })
+      .from(cinemas)
+      .where(eq(cinemas.sample, true));
+    const rooms = await tx
+      .select({ id: halls.id })
+      .from(halls)
+      .where(inArray(halls.cinema, invented));
+    for (const { id } of rooms) {
+      const [real] = await tx.select().from(shows).where(eq(shows.hall, id)).limit(1);
+      if (!real) await tx.delete(halls).where(eq(halls.id, id));
+    }
+    const open = tx.select({ cinema: halls.cinema }).from(halls);
+    await tx
+      .delete(cinemas)
+      .where(and(eq(cinemas.sample, true), notInArray(cinemas.id, open)));
+    // Somebody has made the invented cinema their own.
+    await tx.update(cinemas).set({ sample: false });
+    await tx.update(halls).set({ sample: false });
+  });
+  await keep("state", { sample: false });
+  await note(me, "removed the samples");
+  return { ok: "The samples are gone. The site shows only what you add." };
 }

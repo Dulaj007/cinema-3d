@@ -8,8 +8,8 @@ import { viewFrom, type Layout, type Seat } from "@/hall/layout";
  * The hall from above. Every seat is where it is in the building; only the empty floor in
  * front of the first row is shorter, because nobody can sit there.
  */
-function measure({ rows, wall }: Layout) {
-  const x0 = -wall - 0.05;
+function measure({ rows, room }: Layout) {
+  const x0 = -room.wall - 0.05;
   const width = -2 * x0;
   const depth = (z: number) => 1.72 + (z - rows[0].z) * 0.82;
   const height = depth(rows[rows.length - 1].z + 0.5);
@@ -21,6 +21,12 @@ function measure({ rows, wall }: Layout) {
     left: (x: number) => ((x - x0) / width) * 100,
     top: (z: number) => (depth(z) / height) * 100,
   };
+}
+
+/** Width of the map divided by its height. */
+export function shapeOf(layout: Layout) {
+  const { width, height } = measure(layout);
+  return width / height;
 }
 
 const words = { free: "free", taken: "taken", yours: "yours" } as const;
@@ -52,7 +58,7 @@ const Place = memo(function Place({
       aria-disabled={state === "taken" || undefined}
       aria-label={`${seat.id}, ${words[state]}, ${kind}`}
       className="seat"
-      data-box={seat.box ? (seat.number % 2 ? "right" : "left") : undefined}
+      data-box={seat.side}
       style={{ left: `${left}%`, top: `${top}%` }}
     >
       {seat.number}
@@ -149,10 +155,14 @@ export function SeatMap({ layout, taken, chosen, onTap }: Props) {
           className="seat-map relative mx-auto cursor-pointer select-none"
           style={
             {
-              width: zoom ? "210%" : "100%",
+              // Large halls are wider than a phone. A seat never gets too small to read its number.
+              width: zoom
+                ? `max(210%, ${Math.round(width * 50)}px)`
+                : `max(100%, ${Math.round(width * 22)}px)`,
               aspectRatio: `${width} / ${height}`,
               // One metre of the hall, for the size of the seats.
               "--m": `${100 / width}cqw`,
+              "--box": layout.plan.model === "measured" ? 0.581 : 0.5,
             } as React.CSSProperties
           }
         >
@@ -219,20 +229,22 @@ export function SeatMap({ layout, taken, chosen, onTap }: Props) {
   );
 }
 
-export function Legend() {
+export function Legend({ boxes }: { boxes: boolean }) {
   return (
     <ul className="text-soft flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-[13px]">
-      {(["free", "yours", "taken", "box"] as const).map((state) => (
-        <li key={state} className="flex items-center gap-2">
-          <span
-            aria-hidden
-            className="seat-sample"
-            data-state={state === "box" ? "free" : state}
-            data-box={state === "box" ? "" : undefined}
-          />
-          {{ free: "Free", yours: "Yours", taken: "Taken", box: "Couple box" }[state]}
-        </li>
-      ))}
+      {(["free", "yours", "taken", ...(boxes ? (["box"] as const) : [])] as const).map(
+        (state) => (
+          <li key={state} className="flex items-center gap-2">
+            <span
+              aria-hidden
+              className="seat-sample"
+              data-state={state === "box" ? "free" : state}
+              data-box={state === "box" ? "" : undefined}
+            />
+            {{ free: "Free", yours: "Yours", taken: "Taken", box: "Couple box" }[state]}
+          </li>
+        ),
+      )}
     </ul>
   );
 }

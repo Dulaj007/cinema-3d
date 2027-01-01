@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  Building2,
   Cable,
+  CalendarClock,
   Clapperboard,
   ExternalLink,
   LayoutDashboard,
@@ -31,12 +33,19 @@ const groups: { title: string; places: Place[] }[] = [
     title: "Every day",
     places: [
       { href: "/admin", label: "Overview", icon: LayoutDashboard, roles: ["manager"] },
+      {
+        href: "/admin/times",
+        label: "Show times",
+        icon: CalendarClock,
+        roles: ["manager"],
+      },
     ],
   },
   {
     title: "The site",
     places: [
       { href: "/admin/films", label: "Films", icon: Clapperboard, roles: ["manager"] },
+      { href: "/admin/cinemas", label: "Cinemas and halls", icon: Building2, roles: [] },
       { href: "/admin/site", label: "Name and texts", icon: Palette, roles: [] },
     ],
   },
@@ -58,7 +67,11 @@ const groups: { title: string; places: Place[] }[] = [
 function Places({ role }: { role: Role }) {
   const path = usePathname();
   const here = (href: string) =>
-    href === "/admin" ? path === href : path === href || path.startsWith(`${href}/`);
+    href === "/admin"
+      ? path === href
+      : path === href ||
+        path.startsWith(`${href}/`) ||
+        (href === "/admin/cinemas" && path.startsWith("/admin/halls/"));
   return (
     <div className="grid content-start gap-6">
       {groups.map(({ title, places }) => {

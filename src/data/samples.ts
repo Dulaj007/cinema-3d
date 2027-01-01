@@ -1,3 +1,4 @@
+import { blank } from "../hall/plan";
 import type {
   CinemaRow,
   FilmRow,
@@ -26,6 +27,19 @@ export const sampleCinemas: (Partial<CinemaRow> &
     lng: 80.4927826,
     equipment: ["2K projection", "Dolby 7.1 sound", "3D films", "Air conditioning"],
   },
+  {
+    id: "lakeside",
+    name: "Lakeside Cinema",
+    short: "Lakeside",
+    town: "Kandy",
+    address: "An example, this cinema does not exist\nKandy, Central Province",
+    region: "Central Province",
+    about:
+      "An example of a second cinema with two halls of its own, drawn in the admin panel.",
+    equipment: ["4K laser projection", "Surround sound", "3D films", "Couple boxes"],
+    sort: 1,
+    sample: true,
+  },
 ];
 
 export const sampleHalls: (typeof hallTable.$inferInsert)[] = [
@@ -35,6 +49,34 @@ export const sampleHalls: (typeof hallTable.$inferInsert)[] = [
     name: "Hall 1",
     plan: { model: "measured" },
     prices: { adult: 800, child: 400, box: 1800 },
+    sample: true,
+  },
+  {
+    id: "lakeside-1",
+    cinema: "lakeside",
+    name: "Hall 1",
+    plan: {
+      ...blank({ rows: 12, seats: 22, aisles: 2, boxes: 1 }),
+      rise: 0.24,
+      screen: 13.5,
+    },
+    prices: { adult: 1200, child: 700, box: 2800 },
+    sort: 0,
+    sample: true,
+  },
+  {
+    id: "lakeside-2",
+    cinema: "lakeside",
+    name: "Lounge",
+    plan: {
+      ...blank({ rows: 4, seats: 12, aisles: 1, boxes: 2 }),
+      rise: 0.3,
+      pitch: 1.25,
+      screen: 7.2,
+      front: 4.6,
+    },
+    prices: { adult: 1600, child: 1000, box: 3600 },
+    sort: 1,
     sample: true,
   },
 ];

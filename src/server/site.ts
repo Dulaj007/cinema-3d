@@ -1,5 +1,5 @@
 import "server-only";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { cache } from "react";
 import { db } from "@/db";
 import { cinemas, halls, settings } from "@/db/schema";
@@ -15,12 +15,17 @@ export const getSite = cache(async (): Promise<Site> => {
 
 /** Cinemas that visitors can choose, each with its halls. */
 export const getCinemas = cache(async (): Promise<Cinema[]> => {
-  const database = await db();
+  const [database, { state }] = await Promise.all([db(), getSite()]);
   const [places, rooms] = await Promise.all([
     database
       .select()
       .from(cinemas)
-      .where(eq(cinemas.active, true))
+      .where(
+        and(
+          eq(cinemas.active, true),
+          state.sample ? undefined : eq(cinemas.sample, false),
+        ),
+      )
       .orderBy(asc(cinemas.sort), asc(cinemas.name)),
     database
       .select()

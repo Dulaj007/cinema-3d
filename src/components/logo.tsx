@@ -29,7 +29,7 @@ export function Mark({ className, id = "mark" }: { className?: string; id?: stri
 
 /** Sign, name, and the town of the chosen cinema. The last word of the name is quieter. */
 export function Logo({ id, large }: { id?: string; large?: boolean }) {
-  const { name, logo } = useSite();
+  const { name, logo, cinemas } = useSite();
   const { town } = useCinema();
   const words = name.split(" ");
   const last = words.length > 1 ? words.pop() : "";
@@ -46,7 +46,8 @@ export function Logo({ id, large }: { id?: string; large?: boolean }) {
           {words.join(" ")} <span className="text-soft font-medium">{last}</span>
         </span>
         <span
-          className={`text-faint block font-sans font-medium tracking-normal ${large ? "mt-1.5 text-[13px]" : "mt-1 text-[11px]"}`}
+          // The header of a computer has a button with the town in it.
+          className={`${id === "header" && cinemas.length > 1 ? "md:hidden" : ""} text-faint block font-sans font-medium tracking-normal ${large ? "mt-1.5 text-[13px]" : "mt-1 text-[11px]"}`}
         >
           {town}
         </span>
