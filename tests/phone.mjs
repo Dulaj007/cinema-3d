@@ -118,14 +118,13 @@ describe("the phone", () => {
     await header(page).tap();
     const dialog = page.getByRole("dialog", { name: "Book a seat" });
     await times(dialog).first().waitFor();
-    assert.ok(
-      await dialog.evaluate((element) =>
-        [element, ...element.querySelectorAll("*")].every(
-          (part) => part.scrollWidth <= part.clientWidth + 1 || !part.clientWidth,
-        ),
-      ),
-      "something in the window is cut off at the side",
+    // Words for people who listen to the page are one pixel wide on purpose.
+    const cut = await dialog.evaluate((element) =>
+      [element, ...element.querySelectorAll("*")]
+        .filter((part) => part.clientWidth > 1 && part.scrollWidth > part.clientWidth + 1)
+        .map((part) => `${part.tagName} ${part.textContent.slice(0, 40)}`),
     );
+    assert.deepEqual(cut, []);
     await close();
   });
 });

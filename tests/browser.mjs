@@ -252,7 +252,7 @@ describe("the site", { timeout: 600_000 }, () => {
     // Seven days were built, and three of them are over.
     const days = page.getByRole("group", { name: "Day" }).getByRole("button");
     await days.nth(4).waitFor({ state: "detached" });
-    assert.equal(await days.first().innerText(), "Today");
+    assert.equal(await days.first().getAttribute("aria-label"), "Today");
     await page.clock.runFor(30_000);
     await page.waitForTimeout(500);
     // Three times, and three more if a new version came in between.
