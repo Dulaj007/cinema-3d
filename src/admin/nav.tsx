@@ -27,6 +27,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { Mark } from "@/components/logo";
 import type { Role } from "@/db/schema";
+import type { Site } from "@/lib/site";
 
 interface Place {
   href: string;
@@ -35,6 +36,9 @@ interface Place {
   /** Who may go there. The owner may go everywhere. */
   roles: Role[];
 }
+
+/** Called the way the cinema calls it. */
+const FOOD = "/admin/food";
 
 const groups: { title: string; places: Place[] }[] = [
   {
@@ -69,7 +73,7 @@ const groups: { title: string; places: Place[] }[] = [
       },
       {
         href: "/admin/pickup",
-        label: "Food orders",
+        label: "To serve",
         icon: ShoppingBag,
         roles: ["manager", "door"],
       },
@@ -79,7 +83,7 @@ const groups: { title: string; places: Place[] }[] = [
     title: "The site",
     places: [
       { href: "/admin/films", label: "Films", icon: Clapperboard, roles: ["manager"] },
-      { href: "/admin/food", label: "Food", icon: Popcorn, roles: ["manager"] },
+      { href: FOOD, label: "", icon: Popcorn, roles: ["manager"] },
       {
         href: "/admin/offers",
         label: "Offers",
@@ -105,7 +109,7 @@ const groups: { title: string; places: Place[] }[] = [
   },
 ];
 
-function Places({ role }: { role: Role }) {
+function Places({ role, food }: { role: Role; food: Site["food"] }) {
   const path = usePathname();
   const here = (href: string) =>
     href === "/admin"
@@ -117,7 +121,10 @@ function Places({ role }: { role: Role }) {
     <div className="grid content-start gap-6">
       {groups.map(({ title, places }) => {
         const open = places.filter(
-          ({ roles }) => role === "owner" || roles.includes(role),
+          ({ href, roles }) =>
+            (role === "owner" || roles.includes(role)) &&
+            // Without food there is nothing to serve. Its own page stays, to switch it on again.
+            (food.on || href !== "/admin/pickup"),
         );
         if (!open.length) return null;
         return (
@@ -136,7 +143,7 @@ function Places({ role }: { role: Role }) {
                       strokeWidth={1.8}
                       aria-hidden
                     />
-                    {label}
+                    {href === FOOD ? `${food.name}${food.on ? "" : " (off)"}` : label}
                   </Link>
                 </li>
               ))}
@@ -158,7 +165,7 @@ const Brand = ({ name, id }: { name: string; id: string }) => (
   </Link>
 );
 
-const Site = () => (
+const OpenSite = () => (
   <a
     href="/"
     target="_blank"
@@ -169,7 +176,15 @@ const Site = () => (
 );
 
 /** At the side on a computer, behind a button on a phone. */
-export function AdminNav({ site, role }: { site: string; role: Role }) {
+export function AdminNav({
+  site,
+  role,
+  food,
+}: {
+  site: string;
+  role: Role;
+  food: Site["food"];
+}) {
   const menu = useRef<HTMLDialogElement>(null);
   const path = usePathname();
   useEffect(() => menu.current?.close(), [path]);
@@ -180,9 +195,9 @@ export function AdminNav({ site, role }: { site: string; role: Role }) {
           <Brand id="admin-side" name={site} />
         </div>
         <nav aria-label="Admin panel" className="flex-1">
-          <Places role={role} />
+          <Places role={role} food={food} />
         </nav>
-        <Site />
+        <OpenSite />
       </aside>
       <header className="border-line bg-night/95 sticky top-0 z-40 flex h-14 items-center justify-between border-b pr-1.5 pl-4 lg:hidden">
         <Brand id="admin-top" name={site} />
@@ -212,10 +227,10 @@ export function AdminNav({ site, role }: { site: string; role: Role }) {
           </button>
         </div>
         <nav aria-label="Admin panel">
-          <Places role={role} />
+          <Places role={role} food={food} />
         </nav>
         <div className="mt-6">
-          <Site />
+          <OpenSite />
         </div>
       </dialog>
     </>

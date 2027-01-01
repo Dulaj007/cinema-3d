@@ -192,8 +192,10 @@ function Answer({
           </dd>
           {answer.food && (
             <>
-              <dt className="sr-only">Food</dt>
-              <dd className="font-semibold">{answer.food}, at the counter</dd>
+              <dt className="sr-only">Snacks</dt>
+              <dd className="font-semibold">
+                {answer.food}, {answer.toSeat ? "to the seat" : "at the counter"}
+              </dd>
             </>
           )}
           <dt className="sr-only">Ticket</dt>

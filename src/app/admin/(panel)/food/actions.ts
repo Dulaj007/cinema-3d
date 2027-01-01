@@ -2,13 +2,37 @@
 
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
-import { reader, slugOf, type State } from "@/admin/state";
+import { one, reader, slugOf, type State } from "@/admin/state";
 import { db } from "@/db";
 import { foods } from "@/db/schema";
+import { SERVING } from "@/lib/site";
 import { changed } from "@/server/changed";
 import { cinemasIn } from "@/server/extras";
 import { readPicture, savePhoto } from "@/server/pictures";
 import { note, requireAdmin } from "@/server/sessions";
+import { keep } from "@/server/site";
+
+/** Whether there is food at all, what it is called, and what visitors read about it. */
+export async function saveServing(_: State, data: FormData): Promise<State> {
+  const me = await requireAdmin("manager");
+  const { text, on } = reader(data);
+  const name = text("name", 30);
+  if (!name) return { fields: { name: "For example: Snacks & drinks." } };
+  const sells = on("on");
+  await keep("food", {
+    on: sells,
+    name,
+    way: one(text("way"), Object.keys(SERVING) as (keyof typeof SERVING)[]),
+    title: text("title", 60),
+    text: text("text", 200),
+  });
+  await note(me, sells ? `changed how ${name} are sold` : `switched ${name} off`);
+  return {
+    ok: sells
+      ? "Saved. The site shows it already."
+      : "Switched off. The site does not talk about it any more.",
+  };
+}
 
 const wrongPicture = "This file cannot be read as a picture. Please try another one.";
 
@@ -26,7 +50,7 @@ export async function saveFood(_: State, data: FormData): Promise<State> {
   if (!where) return { error: "Choose at least one cinema." };
   const database = await db();
   const [before] = id ? await database.select().from(foods).where(eq(foods.id, id)) : [];
-  if (id && !before) return { error: "This food does not exist any more." };
+  if (id && !before) return { error: "It is not on the menu any more." };
   const sent = file("picture");
   const photo = sent && (await readPicture(sent));
   if (sent && !photo) return { error: wrongPicture };
@@ -38,6 +62,7 @@ export async function saveFood(_: State, data: FormData): Promise<State> {
     cinemas: where,
     sort: number("sort") ?? 0,
     active: on("active"),
+    asked: on("asked"),
     // Once somebody has worked on it, it is not a sample any more.
     sample: false,
     picture: photo
@@ -76,7 +101,7 @@ export async function switchFood(_: State, data: FormData): Promise<State> {
     .set({ active })
     .where(eq(foods.id, text("id")))
     .returning({ name: foods.name });
-  if (!food) return { error: "This food does not exist any more." };
+  if (!food) return { error: "It is not on the menu any more." };
   await note(me, active ? `has ${food.name} again` : `is out of ${food.name}`);
   changed();
   return { ok: active ? "It can be ordered again." : "Nobody can order it now." };

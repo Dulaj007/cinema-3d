@@ -61,7 +61,7 @@ export async function changeOrder(_: State, data: FormData): Promise<State> {
     case "served":
     case "unserved": {
       await serve(id, what === "served");
-      return { ok: what === "served" ? "Handed out." : "Not handed out yet." };
+      return { ok: what === "served" ? "Served." : "Not served yet." };
     }
     case "note": {
       await (

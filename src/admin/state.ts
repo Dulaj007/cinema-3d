@@ -55,3 +55,7 @@ export const slugOf = (text: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 60);
+
+/** One of a few answers. Anything else becomes the first one. */
+export const one = <T extends string>(value: string, all: readonly T[]) =>
+  all.find((known) => known === value) ?? all[0];

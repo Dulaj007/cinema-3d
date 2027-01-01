@@ -2,7 +2,7 @@
 
 import { and, eq, ne } from "drizzle-orm";
 import { redirect } from "next/navigation";
-import { reader, slugOf, type State } from "@/admin/state";
+import { one, reader, slugOf, type State } from "@/admin/state";
 import { db } from "@/db";
 import { offers, type OfferRow } from "@/db/schema";
 import { codeOf } from "@/lib/extras";
@@ -11,9 +11,6 @@ import { changed } from "@/server/changed";
 import { cinemasIn } from "@/server/extras";
 import { readPicture, savePhoto } from "@/server/pictures";
 import { note, requireAdmin } from "@/server/sessions";
-
-const one = <T extends string>(value: string, all: readonly T[]) =>
-  all.find((known) => known === value) ?? all[0];
 
 export async function saveOffer(_: State, data: FormData): Promise<State> {
   const me = await requireAdmin("manager");

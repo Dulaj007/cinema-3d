@@ -107,7 +107,7 @@ export function OfferForm({
                   defaultValue={offer?.target ?? "tickets"}
                 >
                   <option value="tickets">Tickets</option>
-                  <option value="food">Food</option>
+                  <option value="food">Snacks and drinks</option>
                   <option value="all">Everything</option>
                 </Choice>
                 <Text

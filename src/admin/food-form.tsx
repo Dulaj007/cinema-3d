@@ -67,6 +67,13 @@ export function FoodForm({
             defaultChecked={food?.active ?? true}
             className="self-center"
           />
+          <Switch
+            name="asked"
+            label="Offer it while people book"
+            hint="Otherwise it is only on the page with the menu."
+            defaultChecked={food?.asked ?? true}
+            className="sm:col-span-2"
+          />
           <Cinemas all={cinemas} of={food?.cinemas} className="sm:col-span-2" />
         </div>
       </Card>

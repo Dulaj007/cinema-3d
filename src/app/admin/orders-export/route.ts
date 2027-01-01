@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
       "Seats",
       "Adults",
       "Children",
-      "Food",
+      "Snacks",
       "Offer",
       "Rupees",
       "Name",
