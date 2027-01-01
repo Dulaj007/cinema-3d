@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.0: a product for every cinema
+
+- **A new name.** Misty Lite Cinema is now Cinema 3D. Name, logo, icon, texts and everything for search engines are changed in the admin panel.
+- **A database.** Postgres, or one inside the program for the first steps. Tables build themselves. The demo on Vercel runs without one and forgets what it is told.
+- **An admin panel** for films, times, cinemas, halls, prices, food, offers, orders, texts and admins, with three roles and a list of who did what.
+- **Films from a link.** IMDb, TMDB, Wikipedia or a name fill in the form.
+- **Several cinemas**, each with its halls. A hall is drawn with the mouse and has its 3D view at once.
+- **Real tickets and real payments.** Seats are held while somebody pays. PayHere for cards and wallets, or cash at the counter. Nobody can buy a seat twice, and a payment that comes too late is given back.
+- **The counter and the door.** Selling, printing, reading QR codes with the camera, and handing out food.
+- **Food and offers** with a page, on the bill and on the ticket. All pictures are our own models.
+- **Profiles** with Google: tickets, films for later, films that were seen, purchases. Or everything stays on the phone.
+- **Cookies and numbers.** One fair question, and then the cinema sees how far people get on the way to a ticket. No other company is involved.
+- **The phone feels like an app.** Booking from every page in one window, a booking button that stays on film pages, and a place on the home screen.
+- **Film pages** with trailer, cast, facts and sharing.
+- **Checks.** 142 unit tests and 39 tests in Chrome, with the database inside the program and on a Postgres server.
+
 ## 2.0: one real hall, made for phones
 
 - **The facts are real.** One hall in Nawalapitiya with its real address, phone, equipment and prices. The three halls, offers, member card, accounts and events of the first version are gone, because the cinema does not have them. Sources and open questions: [FACTS.md](FACTS.md).

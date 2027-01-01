@@ -14,4 +14,4 @@ The site uses pictures from TMDB but is not endorsed or certified by TMDB. Befor
 
 Fonts: [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque) and [Inter](https://fonts.google.com/specimen/Inter), both with the SIL Open Font License, served by the site itself.
 
-No logos of Dolby or other companies are used. The logo of Misty Lite is a proposal and not the one of the cinema.
+No logos of Dolby or other companies are used. The sign of the site is our own drawing and not the logo of the cinema. Trailers are not in this repository: they are played from YouTube, from the channels of the studios, a director and a cinema chain.

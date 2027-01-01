@@ -1,6 +1,6 @@
 # Facts about the cinema
 
-Everything the site says about the cinema is in [`src/data/cinema.ts`](../src/data/cinema.ts). This page says where it comes from (looked up in December 2026) and what the owner still has to confirm. What could not be found is not on the site.
+The demo shows one real cinema, and everything about it is in [`src/data/samples.ts`](../src/data/samples.ts). This page says where it comes from (looked up in December 2026) and what the owner still has to confirm. The second cinema, Lakeside, does not exist and says so. What could not be found is not on the site.
 
 | On the site                                                          | Source                                                                                                                  |
 | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -21,10 +21,10 @@ Everything the site says about the cinema is in [`src/data/cinema.ts`](../src/da
 - [ ] Opening hours of the ticket counter
 - [ ] Rules for changing and returning tickets
 - [ ] The size of the hall in [HALL.md](HALL.md): two numbers with a tape measure are enough
-- [ ] That there are no offers and no member cards. The first version of the site showed some that did not exist.
+- [ ] Food, prices of food, and offers. The ones on the site are made up to show how it works.
 
 ## Not real yet
 
-Show times and taken seats are samples. They follow the rules of a cinema with one hall: a film only starts when the one before is over and the hall is clean. Tickets are samples too, and every one of them says so.
+Show times, taken seats, food and offers are samples. The times follow the rules of a cinema with one hall: a film only starts when the one before is over and the hall is clean. Tickets are samples too, and every one of them says so.
 
-The chain has a site of its own, litecinemas.lk, which sends people to BookMyShow for tickets. This project shows what a site made only for Misty Lite can do: booking without leaving the page, and the view from every seat.
+The chain has a site of its own, litecinemas.lk, which sends people to BookMyShow for tickets. This project shows what a cinema can have instead: booking without leaving the page, the view from every seat, and everything in its own hands.
