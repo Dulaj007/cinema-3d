@@ -48,8 +48,8 @@ export function Profile({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-5">
-        <span className="bg-raised text-ember font-display grid size-18 shrink-0 place-content-center overflow-hidden rounded-full text-3xl font-bold md:size-24">
+      <div className="flex items-center gap-4 md:gap-6">
+        <span className="bg-raised text-ember font-display grid size-16 shrink-0 place-content-center overflow-hidden rounded-full text-3xl font-bold md:size-24">
           {person?.picture ? (
             <Image src={person.picture} alt="" width={96} height={96} />
           ) : person ? (
@@ -59,18 +59,18 @@ export function Profile({
           )}
         </span>
         <div className="min-w-0">
-          <h1 className="text-[clamp(2.2rem,1.6rem+3vw,4rem)] font-extrabold tracking-[-0.04em]">
+          <h1 className="text-[clamp(2rem,1.4rem+3vw,4rem)] font-extrabold tracking-[-0.04em]">
             {person ? `Hello, ${person.name.split(" ")[0]}.` : "Your profile."}
           </h1>
           <p className="text-soft mt-1 truncate">
-            {person ? person.email : "Saved on this phone, without an account."}
+            {person ? person.email : "Saved on this device, without an account."}
           </p>
         </div>
       </div>
       {!person && (google || sample) && (
         <div className="bg-panel mt-7 grid max-w-2xl gap-5 rounded-3xl p-6 md:flex md:items-center md:justify-between md:p-7">
           <p className="max-w-xs leading-relaxed">
-            Sign in, and your tickets and films are on every phone you use.
+            Sign in, and your tickets and films are on every device you use.
           </p>
           <GoogleButton />
         </div>
@@ -319,7 +319,7 @@ function Account() {
         disabled={busy}
         onClick={() =>
           confirm(
-            "Delete your profile? Your saved films go. Your tickets stay on this phone.",
+            "Delete your profile? Your saved films go. Your tickets stay on this device.",
           ) && end(forgetMe, true)
         }
         className="text-soft hover:text-text inline-flex min-h-12 items-center gap-2 px-4"

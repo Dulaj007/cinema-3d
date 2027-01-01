@@ -67,7 +67,7 @@ export function OrderView(props: Props) {
         {google && me && !me.person && (
           <div className="mt-10 max-w-sm">
             <p className="text-soft mb-4">
-              Sign in, and this ticket is on every phone you use.
+              Sign in, and this ticket is on every device you use.
             </p>
             <GoogleButton to={`/order/${ticket.order}`} />
           </div>
