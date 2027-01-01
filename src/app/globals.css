@@ -247,7 +247,7 @@
     animation: settle 8s var(--ease-soft) both;
   }
   .train {
-    animation: ride 75s linear infinite;
+    animation: ride 60s linear infinite;
   }
   .pop {
     animation: pop 0.35s var(--ease-soft);
@@ -279,10 +279,10 @@
 }
 @keyframes ride {
   from {
-    transform: translateX(-160px);
+    transform: translateX(-20rem);
   }
   to {
-    transform: translateX(1600px);
+    transform: translateX(100%);
   }
 }
 @keyframes pop {
