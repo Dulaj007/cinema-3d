@@ -58,6 +58,6 @@ export const connections = () => [
     text: "Fills in a film with its poster, still and trailer from a link or a name. Without it the facts come from Wikidata, and pictures are uploaded by hand.",
     keys: ["TMDB_TOKEN"],
     steps:
-      "Free: make an account on themoviedb.org, open Settings, API, and copy the key or the token.",
+      "Make an account on themoviedb.org, open Settings, API, and copy the key or the token. It is free for private use. A cinema that sells tickets needs a written agreement with TMDB first.",
   },
 ];
