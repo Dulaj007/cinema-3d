@@ -14,7 +14,7 @@
 - **Cookies and numbers.** One fair question, and then the cinema sees how far people get on the way to a ticket. No other company is involved.
 - **The phone feels like an app.** Booking from every page in one window, a booking button that stays on film pages, and a place on the home screen.
 - **Film pages** with trailer, cast, facts and sharing.
-- **Checks.** 138 unit tests and 39 tests in Chrome, with the database inside the program and on a Postgres server.
+- **Checks.** 142 unit tests and 39 tests in Chrome, with the database inside the program and on a Postgres server.
 
 ## 2.0: one real hall, made for phones
 

@@ -54,7 +54,7 @@ Open http://localhost:3000, and http://localhost:3000/admin for the panel. The f
 |                                     |                                                                           |
 | ----------------------------------- | ------------------------------------------------------------------------- |
 | `npm run build` and `npm start`     | The finished site                                                         |
-| `npm test`                          | 138 tests: seats, times, money, signatures of payments, offers, film data |
+| `npm test`                          | 142 tests: seats, times, money, signatures of payments, offers, film data |
 | `npm run test:browser`              | 39 tests in Chrome, from the first tap to the door (after a build)        |
 | `npm run lint`, `npm run typecheck` | Style and types                                                           |
 | `node tools/stills.mjs`             | Photographs the 3D hall again                                             |
