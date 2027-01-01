@@ -3,14 +3,15 @@
 import { Expand, Lightbulb, LightbulbOff, X } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { picture, type Film } from "@/data/films";
-import type { Seat } from "@/hall/layout";
+import { picture, type Film } from "@/lib/film";
+import type { Layout, Seat } from "@/hall/layout";
 import type { Hall } from "@/hall/renderer";
 
 const none: ReadonlySet<string> = new Set();
 
 interface Props {
   film: Film;
+  layout: Layout;
   seat: Seat;
   taken?: ReadonlySet<string>;
   yours?: ReadonlySet<string>;
@@ -24,6 +25,7 @@ interface Props {
  */
 export function HallView({
   film,
+  layout,
   seat,
   taken = none,
   yours = none,
@@ -49,6 +51,7 @@ export function HallView({
       if (gone || !canvas.current) return;
       const first = latest.current.film;
       const made = await createHall(canvas.current, {
+        layout,
         film: picture(first, "screen"),
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
         onReady: () => setState("live"),
@@ -74,7 +77,7 @@ export function HallView({
       hall.current?.destroy();
       hall.current = null;
     };
-  }, []);
+  }, [layout]);
 
   useEffect(() => hall.current?.sit(seat), [seat]);
   useEffect(() => hall.current?.seats(taken, yours), [taken, yours]);

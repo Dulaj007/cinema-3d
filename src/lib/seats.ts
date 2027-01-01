@@ -1,5 +1,8 @@
-import { MAX_PARTY, PRICES } from "../data/cinema";
-import { BLOCKS, BOX_ROWS, SEATS, viewFrom, type Seat } from "../hall/layout";
+import type { Prices } from "../db/schema";
+import { viewFrom, type Layout, type Seat } from "../hall/layout";
+
+/** People per booking. */
+export const MAX_PARTY = 8;
 
 export interface Party {
   adults: number;
@@ -14,22 +17,27 @@ export function change(party: Party, who: keyof Party, by: number): Party {
   return next.adults < 1 || next.children < 0 || people(next) > MAX_PARTY ? party : next;
 }
 
+type Stretch = { row: string; places: Seat[][] };
+const known = new WeakMap<Layout, Stretch[]>();
+
 /** Places that belong together: a stretch of seats, or the couple boxes of a row in pairs. */
-const stretches: { row: string; places: Seat[][] }[] = [
-  ...BLOCKS.filter((block) => block[0].kind === "seat").map((block) => ({
-    row: block[0].row,
-    places: block.map((seat) => [seat]),
-  })),
-  ...BOX_ROWS.map((row) => {
-    const boxes = SEATS.filter((seat) => seat.row === row);
-    return {
-      row,
-      places: boxes
-        .filter((_, i) => i % 2 === 0)
-        .map((seat, i) => [seat, boxes[i * 2 + 1]]),
-    };
-  }),
-];
+function stretchesOf(layout: Layout): Stretch[] {
+  const before = known.get(layout);
+  if (before) return before;
+  const boxes = new Map<string, Seat[][]>();
+  const stretches: Stretch[] = [];
+  for (const block of layout.blocks) {
+    const [{ row, kind }] = block;
+    if (kind === "seat") stretches.push({ row, places: block.map((seat) => [seat]) });
+    else if (boxes.has(row)) boxes.get(row)!.push([...block]);
+    else {
+      boxes.set(row, [[...block]]);
+      stretches.push({ row, places: boxes.get(row)! });
+    }
+  }
+  known.set(layout, stretches);
+  return stretches;
+}
 
 const size = (party: Party, kind: Seat["kind"]) =>
   kind === "box" ? Math.ceil(people(party) / 2) : people(party);
@@ -39,7 +47,7 @@ function best(
   count: number,
   taken: ReadonlySet<string>,
   judge: (seats: Seat[]) => number,
-  rows = stretches,
+  rows: Stretch[],
 ): Seat[] {
   const free = (place?: Seat[]) => place?.every((seat) => !taken.has(seat.id)) ?? false;
   let winner: Seat[] = [];
@@ -62,13 +70,17 @@ const mean = (numbers: number[]) =>
 const middle = (seats: Seat[]) => mean(seats.map((seat) => seat.x));
 
 /** The best seats that are left. A group that is too large for any row gets as many as fit. */
-export function together(party: Party, taken: ReadonlySet<string>): Seat[] {
-  const rows = stretches.filter(({ places }) => places[0].length === 1);
+export function together(
+  party: Party,
+  taken: ReadonlySet<string>,
+  layout: Layout,
+): Seat[] {
+  const rows = stretchesOf(layout).filter(({ places }) => places[0].length === 1);
   for (let count = people(party); count > 0; count--) {
     const seats = best(
       count,
       taken,
-      (group) => mean(group.map((seat) => viewFrom(seat).score)),
+      (group) => mean(group.map((seat) => viewFrom(seat, layout.screen).score)),
       rows,
     );
     if (seats.length) return seats;
@@ -77,8 +89,13 @@ export function together(party: Party, taken: ReadonlySet<string>): Seat[] {
 }
 
 /** Seats around one that somebody has tapped. That one is always part of it. */
-export function around(at: Seat, party: Party, taken: ReadonlySet<string>): Seat[] {
-  const rows = stretches.filter(({ row }) => row === at.row);
+export function around(
+  at: Seat,
+  party: Party,
+  taken: ReadonlySet<string>,
+  layout: Layout,
+): Seat[] {
+  const rows = stretchesOf(layout).filter(({ row }) => row === at.row);
   for (let count = size(party, at.kind); count > 0; count--) {
     const seats = best(
       count,
@@ -101,6 +118,7 @@ export function tap(
   chosen: readonly Seat[],
   party: Party,
   taken: ReadonlySet<string>,
+  layout: Layout,
 ): Seat[] {
   if (taken.has(seat.id)) return [...chosen];
   if (chosen.includes(seat))
@@ -109,11 +127,12 @@ export function tap(
     );
   const same = chosen.length > 0 && chosen[0].kind === seat.kind;
   const missing = size(party, seat.kind) * (seat.kind === "box" ? 2 : 1) - chosen.length;
-  if (!same || missing <= 0) return around(seat, party, taken);
+  if (!same || missing <= 0) return around(seat, party, taken, layout);
   const busy = new Set([...taken, ...chosen.map((other) => other.id)]);
-  return [...chosen, ...around(seat, { adults: missing, children: 0 }, busy)].sort(
-    (a, b) => a.z - b.z || a.x - b.x,
-  );
+  return [
+    ...chosen,
+    ...around(seat, { adults: missing, children: 0 }, busy, layout),
+  ].sort((a, b) => a.z - b.z || a.x - b.x);
 }
 
 /** Everybody has a seat. */
@@ -130,6 +149,7 @@ export interface Line {
 export function bill(
   chosen: readonly Seat[],
   party: Party,
+  prices: Prices,
 ): { lines: Line[]; total: number } {
   const boxes = chosen.filter((seat) => seat.box).length / 2;
   const lines: Line[] = boxes
@@ -137,19 +157,19 @@ export function bill(
         {
           label: boxes === 1 ? "Couple box" : "Couple boxes",
           count: boxes,
-          amount: boxes * PRICES.box,
+          amount: boxes * prices.box,
         },
       ]
     : [
         {
           label: party.adults === 1 ? "Adult" : "Adults",
           count: party.adults,
-          amount: party.adults * PRICES.adult,
+          amount: party.adults * prices.adult,
         },
         {
           label: party.children === 1 ? "Child" : "Children",
           count: party.children,
-          amount: party.children * PRICES.child,
+          amount: party.children * prices.child,
         },
       ].filter((line) => line.count);
   return { lines, total: lines.reduce((sum, line) => sum + line.amount, 0) };

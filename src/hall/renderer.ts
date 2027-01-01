@@ -1,9 +1,18 @@
-import { SCREEN, SEATS, eyeOf, type Point, type Seat } from "./layout";
+import {
+  MEASURED,
+  eyeOf,
+  type Layout,
+  type Point,
+  type Screen,
+  type Seat,
+} from "./layout";
 import { STRIDE, camera, type Mesh, type Vec } from "./mesh";
 import { buildLabels, buildPerson, buildRoom, buildSeat } from "./room";
 import { FRAGMENT, LABEL_FRAGMENT, LABEL_VERTEX, VERTEX } from "./shader";
 
 export interface HallOptions {
+  /** Without one it is the measured hall. */
+  layout?: Layout;
   /** Picture on the screen, 2.31 : 1. */
   film: string;
   reducedMotion?: boolean;
@@ -59,6 +68,7 @@ export async function createHall(
     failIfMajorPerformanceCaveat: true,
   });
   if (!gl) return null;
+  const { seats, screen } = options.layout ?? MEASURED;
 
   // The graphics card translates the programs and the picture arrives while the walls go up.
   const programs = [
@@ -268,7 +278,7 @@ export async function createHall(
 
   const hall: Hall = {
     sit(seat, how = "glide") {
-      hall.pose(poseOf(seat), how);
+      hall.pose(poseOf(seat, screen), how);
     },
     pose({ eye, yaw, pitch, roll = 0, fov = FOV }, how = "glide") {
       go(
@@ -288,7 +298,7 @@ export async function createHall(
       ask();
     },
     center() {
-      const seat = SEATS.find((s) =>
+      const seat = seats.find((s) =>
         eyeOf(s).every((v, i) => Math.abs(v - to.eye[i]) < 1e-3),
       );
       if (seat) hall.sit(seat);
@@ -296,7 +306,7 @@ export async function createHall(
     seats(taken, yours) {
       const all: number[] = [];
       const sold: number[] = [];
-      for (const seat of SEATS) {
+      for (const seat of seats) {
         const chance = random(seat.id) * 0.98 + 0.01;
         const state = yours.has(seat.id) ? 2 : taken.has(seat.id) ? 1 : 0;
         const place = [seat.x, seat.y, seat.z, state + chance];
@@ -331,10 +341,10 @@ export async function createHall(
 }
 
 /** Where somebody looks who has just sat down: at the screen, but not all the way up. */
-export function poseOf(seat: Seat): Pose {
+export function poseOf(seat: Seat, screen: Screen): Pose {
   const eye = eyeOf(seat);
-  const away = eye[2] + SCREEN.curve;
-  const middle = (SCREEN.top + SCREEN.bottom) / 2;
+  const away = eye[2] + screen.curve;
+  const middle = (screen.top + screen.bottom) / 2;
   return {
     eye,
     yaw: Math.atan2(-eye[0], away) * 0.92,

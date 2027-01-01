@@ -1,42 +1,47 @@
 "use client";
 
 import { ZoomIn, ZoomOut } from "lucide-react";
-import { memo, useEffect, useRef, useState } from "react";
-import {
-  BOX_ROWS,
-  SCREEN,
-  SEATS,
-  SEAT_BY_ID,
-  SEAT_ROWS,
-  viewFrom,
-  type Seat,
-} from "@/hall/layout";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { viewFrom, type Layout, type Seat } from "@/hall/layout";
 
 /**
  * The hall from above. Every seat is where it is in the building; only the empty floor in
  * front of the first row is shorter, because nobody can sit there.
  */
-const X0 = -6.72;
-const WIDTH = 13.44;
-const FIRST = SEATS[0].z;
-const depth = (z: number) => 1.72 + (z - FIRST) * 0.82;
-const HEIGHT = depth(19.15);
-const left = (x: number) => ((x - X0) / WIDTH) * 100;
-const top = (z: number) => (depth(z) / HEIGHT) * 100;
+function measure({ rows, wall }: Layout) {
+  const x0 = -wall - 0.05;
+  const width = -2 * x0;
+  const depth = (z: number) => 1.72 + (z - rows[0].z) * 0.82;
+  const height = depth(rows[rows.length - 1].z + 0.5);
+  return {
+    x0,
+    width,
+    height,
+    depth,
+    left: (x: number) => ((x - x0) / width) * 100,
+    top: (z: number) => (depth(z) / height) * 100,
+  };
+}
 
 const words = { free: "free", taken: "taken", yours: "yours" } as const;
 type State = keyof typeof words;
 
 const Place = memo(function Place({
   seat,
+  kind,
+  left,
+  top,
   state,
   first,
 }: {
   seat: Seat;
+  /** "best view", for people who listen to the map. */
+  kind: string;
+  left: number;
+  top: number;
   state: State;
   first: boolean;
 }) {
-  const kind = seat.box ? `couple box ${seat.box}` : viewFrom(seat).label.toLowerCase();
   return (
     <button
       type="button"
@@ -48,7 +53,7 @@ const Place = memo(function Place({
       aria-label={`${seat.id}, ${words[state]}, ${kind}`}
       className="seat"
       data-box={seat.box ? (seat.number % 2 ? "right" : "left") : undefined}
-      style={{ left: `${left(seat.x)}%`, top: `${top(seat.z)}%` }}
+      style={{ left: `${left}%`, top: `${top}%` }}
     >
       {seat.number}
     </button>
@@ -56,21 +61,35 @@ const Place = memo(function Place({
 });
 
 interface Props {
+  layout: Layout;
   taken: ReadonlySet<string>;
   chosen: readonly Seat[];
   onTap: (seat: Seat) => void;
 }
 
-export function SeatMap({ taken, chosen, onTap }: Props) {
+export function SeatMap({ layout, taken, chosen, onTap }: Props) {
+  const { x0, width, height, depth, left, top } = useMemo(
+    () => measure(layout),
+    [layout],
+  );
+  const kinds = useMemo(
+    () =>
+      layout.seats.map((seat) =>
+        seat.box
+          ? `couple box ${seat.box}`
+          : viewFrom(seat, layout.screen).label.toLowerCase(),
+      ),
+    [layout],
+  );
   const [zoom, setZoom] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
   const yours = new Set(chosen.map((seat) => seat.id));
-  const focus = chosen[0]?.id ?? "F12";
+  const focus = chosen[0]?.id ?? layout.seats[layout.seats.length >> 1].id;
 
   useEffect(() => {
     const box = frame.current;
     if (!box || !zoom) return;
-    const seat = SEAT_BY_ID.get(focus)!;
+    const seat = layout.byId.get(focus)!;
     box.scrollLeft = (left(seat.x) / 100) * box.scrollWidth - box.clientWidth / 2;
     // Only when the zoom changes: moving the map under a finger is confusing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -79,13 +98,13 @@ export function SeatMap({ taken, chosen, onTap }: Props) {
   /** A finger covers three seats on a phone. The one closest to its middle is meant. */
   function nearest(event: React.MouseEvent<HTMLDivElement>): Seat | undefined {
     if (event.detail === 0)
-      return SEAT_BY_ID.get((event.target as HTMLElement).dataset.seat ?? "");
+      return layout.byId.get((event.target as HTMLElement).dataset.seat ?? "");
     const box = event.currentTarget.getBoundingClientRect();
-    const x = X0 + ((event.clientX - box.left) / box.width) * WIDTH;
-    const y = ((event.clientY - box.top) / box.height) * HEIGHT;
+    const x = x0 + ((event.clientX - box.left) / box.width) * width;
+    const y = ((event.clientY - box.top) / box.height) * height;
     let best: Seat | undefined;
     let closest = 0.95;
-    for (const seat of SEATS) {
+    for (const seat of layout.seats) {
       const away =
         Math.hypot(seat.x - x, (depth(seat.z) - y) * 0.8) +
         (taken.has(seat.id) ? 0.12 : 0);
@@ -101,12 +120,12 @@ export function SeatMap({ taken, chosen, onTap }: Props) {
       ArrowUp: [0, -1],
       ArrowDown: [0, 1],
     }[event.key];
-    const from = SEAT_BY_ID.get((event.target as HTMLElement).dataset.seat ?? "");
+    const from = layout.byId.get((event.target as HTMLElement).dataset.seat ?? "");
     if (!way || !from) return;
     event.preventDefault();
     let best: Seat | undefined;
     let closest = Infinity;
-    for (const seat of SEATS) {
+    for (const seat of layout.seats) {
       const [dx, dz] = [seat.x - from.x, seat.z - from.z];
       const along = dx * way[0] + dz * way[1];
       const across = Math.abs(dx * way[1]) + Math.abs(dz * way[0]) * 5;
@@ -128,10 +147,17 @@ export function SeatMap({ taken, chosen, onTap }: Props) {
           }}
           onKeyDown={move}
           className="seat-map relative mx-auto cursor-pointer select-none"
-          style={{ width: zoom ? "210%" : "100%", aspectRatio: `${WIDTH} / ${HEIGHT}` }}
+          style={
+            {
+              width: zoom ? "210%" : "100%",
+              aspectRatio: `${width} / ${height}`,
+              // One metre of the hall, for the size of the seats.
+              "--m": `${100 / width}cqw`,
+            } as React.CSSProperties
+          }
         >
           <svg
-            viewBox={`${X0} 0 ${WIDTH} ${HEIGHT}`}
+            viewBox={`${x0} 0 ${width} ${height}`}
             aria-hidden
             className="absolute inset-0 size-full"
           >
@@ -142,11 +168,11 @@ export function SeatMap({ taken, chosen, onTap }: Props) {
               </linearGradient>
             </defs>
             <path
-              d={`M${-SCREEN.width / 2} .62Q0 .1 ${SCREEN.width / 2} .62L6.7 5H-6.7Z`}
+              d={`M${-layout.screen.width / 2} .62Q0 .1 ${layout.screen.width / 2} .62L${-x0} 5H${x0}Z`}
               fill="url(#light)"
             />
             <path
-              d={`M${-SCREEN.width / 2} .62Q0 .1 ${SCREEN.width / 2} .62`}
+              d={`M${-layout.screen.width / 2} .62Q0 .1 ${layout.screen.width / 2} .62`}
               stroke="var(--accent)"
               strokeWidth=".13"
               strokeLinecap="round"
@@ -156,27 +182,24 @@ export function SeatMap({ taken, chosen, onTap }: Props) {
               Screen
             </text>
           </svg>
-          {[...SEAT_ROWS, ...BOX_ROWS].map((row) => {
-            const seat = SEATS.find((s) => s.row === row)!;
+          {layout.rows.map(({ name, label, z }) => (
             // Row letters stand in the aisle, where everybody walks along them.
-            return (
-              <span
-                key={row}
-                aria-hidden
-                className="seat-row"
-                style={{
-                  left: `${left(seat.kind === "box" ? 0.86 : 1.265)}%`,
-                  top: `${top(seat.z)}%`,
-                }}
-              >
-                {row}
-              </span>
-            );
-          })}
-          {SEATS.map((seat) => (
+            <span
+              key={name}
+              aria-hidden
+              className="seat-row"
+              style={{ left: `${left(label)}%`, top: `${top(z)}%` }}
+            >
+              {name}
+            </span>
+          ))}
+          {layout.seats.map((seat, i) => (
             <Place
               key={seat.id}
               seat={seat}
+              kind={kinds[i]}
+              left={left(seat.x)}
+              top={top(seat.z)}
               state={yours.has(seat.id) ? "yours" : taken.has(seat.id) ? "taken" : "free"}
               first={seat.id === focus}
             />
