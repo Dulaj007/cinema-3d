@@ -1,25 +1,61 @@
-export interface Film {
-  slug: string;
-  title: string;
-  /** First day in Sri Lankan cinemas. */
-  release: string;
-  /** Minutes. Missing while the distributor has not said. */
-  runtime?: number;
-  rating?: string;
-  languages: string[];
-  genres: string[];
-  director: string;
-  cast: string[];
-  line: string;
-  story: string;
-  /** Strongest colour of poster and still (tools/film.mjs prints it), made readable on a dark page. */
-  accent: string;
-  /** Part of the wide still that has to stay visible on narrow screens. */
-  focus: string;
-}
+import type {
+  CinemaRow,
+  FilmRow,
+  films as filmTable,
+  halls as hallTable,
+} from "../db/schema";
+
+/**
+ * What a new database starts with, so that there is something to see. Sources of the facts about
+ * the cinema are listed in docs/FACTS.md. The admin panel removes all of this with one button.
+ */
+export const sampleCinemas: (Partial<CinemaRow> &
+  Pick<CinemaRow, "id" | "name" | "short" | "town" | "address">)[] = [
+  {
+    id: "misty-lite",
+    name: "Misty Lite 3D Cinema",
+    short: "Misty Lite",
+    town: "Nawalapitiya",
+    address: "Super Commercial Complex, 3rd floor\nNawalapitiya, Central Province",
+    region: "Central Province",
+    phone: "070 473 2132",
+    email: "info@litecinemas.lk",
+    whatsapp: "https://chat.whatsapp.com/FMVGnUYfIMh3y4MBYp9TNZ",
+    directions: "https://maps.app.goo.gl/dVsQGZuLFUVaD8FH8",
+    lat: 7.0181561,
+    lng: 80.4927826,
+    equipment: ["2K projection", "Dolby 7.1 sound", "3D films", "Air conditioning"],
+  },
+];
+
+export const sampleHalls: (typeof hallTable.$inferInsert)[] = [
+  {
+    id: "misty-lite-1",
+    cinema: "misty-lite",
+    name: "Hall 1",
+    plan: { model: "measured" },
+    prices: { adult: 800, child: 400, box: 1800 },
+    sample: true,
+  },
+];
+
+type Sample = Pick<
+  FilmRow,
+  | "slug"
+  | "title"
+  | "release"
+  | "languages"
+  | "genres"
+  | "director"
+  | "cast"
+  | "line"
+  | "story"
+  | "accent"
+  | "focus"
+> & { runtime?: number; rating?: string };
 
 /** Newest first. Dates, running times and names are the ones of the Lite Cinemas programme. */
-export const films: readonly Film[] = [
+const films: Sample[] = [
   {
     slug: "shrek-5",
     title: "Shrek 5",
@@ -162,7 +198,16 @@ export const films: readonly Film[] = [
   },
 ];
 
-export const filmBySlug = (slug: string) => films.find((film) => film.slug === slug);
-
-export const picture = (film: Film, kind: "poster" | "wide" | "screen" | "seat") =>
-  `/films/${film.slug}/${kind}.webp`;
+/** The same films with their pictures, as rows of the database. */
+export const sampleFilms: (typeof filmTable.$inferInsert)[] = films.map((film) => {
+  const file = (name: string) => `/films/${film.slug}/${name}`;
+  return {
+    ...film,
+    poster: file("poster.webp"),
+    wide: file("wide.webp"),
+    screen: file("screen.webp"),
+    seat: file("seat.webp"),
+    og: file("og.jpg"),
+    sample: true,
+  };
+});
