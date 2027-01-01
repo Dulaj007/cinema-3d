@@ -2,6 +2,7 @@ import Link from "next/link";
 import { links } from "@/lib/site";
 import { getMenu, getOffers } from "@/server/extras";
 import { getSite } from "@/server/site";
+import { ConsentAgain } from "./consent";
 import { Hills } from "./hills";
 import { Logo } from "./logo";
 import { Address, Contact } from "./visit";
@@ -82,12 +83,15 @@ export async function Footer() {
               Yasitha Dulaj
             </a>
           </p>
-          <ul className="flex gap-5">
+          <ul className="flex flex-wrap gap-x-5">
+            <li>
+              <ConsentAgain />
+            </li>
             {links(contact.social).map(({ name, href }) => (
               <li key={name}>
                 <a
                   href={href}
-                  className="text-soft hover:text-text py-2 transition-colors"
+                  className="text-soft hover:text-text inline-block py-2 transition-colors"
                 >
                   {name}
                 </a>

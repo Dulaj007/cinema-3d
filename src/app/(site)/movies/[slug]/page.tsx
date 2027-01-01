@@ -6,6 +6,7 @@ import { Fresh } from "@/components/fresh";
 import { JsonLd } from "@/components/json-ld";
 import { Save } from "@/components/save";
 import { FilmTimes, Remember } from "@/components/timetable";
+import { Count } from "@/lib/count";
 import { isComing, picture, type Film } from "@/lib/film";
 import { startsAt, type Show, type Week } from "@/lib/shows";
 import { length, monthDay, rightNow, weekday } from "@/lib/time";
@@ -97,6 +98,7 @@ export default async function Page(props: Props) {
   return (
     <div style={{ "--accent": film.accent } as React.CSSProperties}>
       <Fresh built={now} />
+      <Count step="film" film={film.slug} />
       <JsonLd data={facts(film, shows, state.sample)} />
       <div className="relative -mt-[4.25rem] h-[46svh] max-h-[34rem] min-h-72 overflow-hidden md:h-[68svh] md:max-h-[42rem]">
         <Image

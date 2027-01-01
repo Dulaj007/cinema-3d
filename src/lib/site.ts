@@ -112,6 +112,10 @@ I cannot use stairs. Can I come?
 Please call the cinema before you come and ask about the way up.`,
     privacy: `This site has no advertising, and no other company counts what you do here.
 
+## Cookies and the memory of your browser
+Some things have to be kept so that the site works: your tickets, the films that you save, your cinema, and whether you are signed in.
+If you say yes, we also count which films you open and how far you get when you book: time, seats, payment, ticket. For that your browser keeps a random number. It is not connected with your name, your profile or your tickets. We look at sums only, and everything is deleted after 13 months at the latest. Say no, and nothing is counted. You can change your answer at the bottom of every page under “Cookies”, and then what was counted of you is deleted.
+
 ## Your tickets
 When you book, we keep the film, the seats, the food, the price, your name, your phone number and your email address, so that the cinema can find your ticket and reach you when something changes. After two years only the seats, the food and the price are left. A copy of the ticket is saved on your phone, and you can remove it there under “My tickets”.
 
