@@ -206,6 +206,19 @@ describe("the admin panel", { timeout: 300_000 }, () => {
     await press(page, "Save the hall");
     await says(page, "Saved.");
     await page.getByText("81 seats. Tap one").waitFor();
+    // The hall is built once for a change, and not again and again.
+    await page.locator('[data-hall="flat"]').waitFor();
+    const built = await page.evaluate(async () => {
+      let times = 0;
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (...all) {
+        times++;
+        return get.apply(this, all);
+      };
+      await new Promise((done) => setTimeout(done, 1800));
+      return times;
+    });
+    assert.equal(built, 0);
 
     const day = (ahead) =>
       new Date(Date.now() + 5.5 * 3_600_000 + ahead * 86_400_000)
