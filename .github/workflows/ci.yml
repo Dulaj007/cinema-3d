@@ -31,3 +31,32 @@ jobs:
       - run: npm run build
       - name: Book seats in Chrome
         run: npm run test:browser
+
+  # The same on a real database server, the way a cinema runs it.
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+      POSTGRES_SERVER: postgres://postgres:postgres@localhost:5432
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build while the database is empty
+        run: npm run build
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      - name: Sell tickets in Chrome
+        run: npm run test:browser
