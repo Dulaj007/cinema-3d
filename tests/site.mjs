@@ -82,6 +82,16 @@ export async function start(port, env = {}, { flat } = {}) {
           ]
         : ["--ignore-gpu-blocklist"],
   });
+  // Nobody is asked about cookies, unless a test wants to see the question.
+  const open = browser.newContext.bind(browser);
+  browser.newContext = async ({ cookies, ...options } = {}) => {
+    const context = await open(options);
+    if (cookies !== "ask")
+      await context.addInitScript(() => {
+        localStorage["cinema3d:count"] ??= JSON.stringify({ say: "no", at: Date.now() });
+      });
+    return context;
+  };
   return {
     site: `http://localhost:${port}`,
     browser,

@@ -11,6 +11,7 @@ import { Legend, SeatMap, shapeOf } from "@/components/seat-map";
 import { useSite } from "@/components/site";
 import { useNow } from "@/components/time";
 import type { Prices } from "@/db/schema";
+import { count as counted } from "@/lib/count";
 import { picture, type Film } from "@/lib/film";
 import { layoutOf, viewFrom, type Plan, type Seat } from "@/hall/layout";
 import {
@@ -39,6 +40,7 @@ import { isOver, type Show } from "@/lib/shows";
 import { rupees, tel } from "@/lib/site";
 import { newCode } from "@/lib/orders";
 import { keepTicket, useTickets } from "@/lib/tickets";
+import type { Step } from "@/lib/steps";
 import { clock, dayAt, dayName } from "@/lib/time";
 import type { Way } from "@/server/orders";
 import { Details, type Person } from "./details";
@@ -150,7 +152,13 @@ export function Booking({
       router.refresh();
     });
   }, [show.id, letGo, router, sold, layout, menu]);
+  // How far people get. The till is not a visitor.
+  const note = (step: Step) => !till && counted(step, film.slug);
+  useEffect(() => {
+    if (!till) counted("time", film.slug);
+  }, [till, film.slug]);
   const next = () => {
+    note("seats");
     history.pushState(null, "", "?step=name");
     setStep("name");
     scrollTo(0, 0);
@@ -187,6 +195,7 @@ export function Booking({
   function onPhone(name: string) {
     const code = newCode();
     setDone(true);
+    note("done");
     keepTicket({
       code,
       show: show.id,
@@ -215,6 +224,7 @@ export function Booking({
   }
 
   async function finish(person: Person): Promise<BookAnswer | void> {
+    note("pay");
     if (person.way === "phone") return onPhone(person.name);
     const answer = await book({
       ...person,
@@ -251,6 +261,8 @@ export function Booking({
       // The button stays busy until the payment page is there.
       return new Promise(() => {});
     }
+    // Whoever pays later is counted when they come back, see OrderView.
+    if (!answer.held) note("done");
     router.push(answer.go);
   }
 

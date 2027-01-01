@@ -19,6 +19,8 @@
   --color-soft: #bdb3bd;
   --color-faint: #958b98;
   --color-ember: #ff8f45;
+  /* A step darker, so that bars and lines read well on a dark card. */
+  --color-chart: #e8742a;
   --color-glow: #ffcf8a;
   --color-rose: #ea3a6c;
   --color-plum: #7c1a49;

@@ -4,6 +4,7 @@ import {
   Building2,
   Cable,
   CalendarClock,
+  ChartNoAxesColumn,
   Clapperboard,
   ExternalLink,
   Heart,
@@ -47,6 +48,12 @@ const groups: { title: string; places: Place[] }[] = [
         roles: ["manager"],
       },
       { href: "/admin/orders", label: "Orders", icon: Ticket, roles: ["manager"] },
+      {
+        href: "/admin/numbers",
+        label: "Numbers",
+        icon: ChartNoAxesColumn,
+        roles: ["manager"],
+      },
       { href: "/admin/people", label: "Visitors", icon: Heart, roles: ["manager"] },
       {
         href: "/admin/sell",

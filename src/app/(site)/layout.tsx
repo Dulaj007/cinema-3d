@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Consent } from "@/components/consent";
 import { Footer } from "@/components/footer";
 import { Header, PreviewNote } from "@/components/header";
 import { TabBar } from "@/components/nav";
@@ -20,6 +21,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
       </main>
       <Footer />
       <TabBar />
+      <Consent />
     </>
   );
 }

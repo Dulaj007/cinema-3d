@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { count } from "@/lib/count";
 import type { Status } from "@/lib/orders";
 import { seatNames } from "@/lib/seats";
 import { rupees, tel } from "@/lib/site";
@@ -42,6 +43,9 @@ export function OrderView(props: Props) {
     if (good) keepTicket(ticket);
     else updateTicket(ticket);
   }, [ticket, good]);
+  useEffect(() => {
+    if (good && from === "payment") count("done", ticket.film.slug);
+  }, [good, from, ticket.film.slug]);
 
   if (status === "held") return <Waiting {...props} />;
   if (good)
