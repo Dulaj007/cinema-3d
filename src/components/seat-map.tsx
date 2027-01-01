@@ -66,14 +66,27 @@ const Place = memo(function Place({
   );
 });
 
+/** From a seat to both ends of the screen. It swings to the next seat where the browser can do that. */
+const Beam = ({ d }: { d: string }) => (
+  <path
+    d={d}
+    style={{ d: `path("${d}")` } as React.CSSProperties}
+    fill="var(--color-glow)"
+    fillOpacity=".24"
+    className="ease-soft transition-[d] duration-1000"
+  />
+);
+
 interface Props {
   layout: Layout;
   taken: ReadonlySet<string>;
   chosen: readonly Seat[];
   onTap: (seat: Seat) => void;
+  /** To look around, and not to buy: shows what the seat sees instead of the way to zoom. */
+  plain?: boolean;
 }
 
-export function SeatMap({ layout, taken, chosen, onTap }: Props) {
+export function SeatMap({ layout, taken, chosen, onTap, plain }: Props) {
   const { x0, width, height, depth, left, top } = useMemo(
     () => measure(layout),
     [layout],
@@ -100,6 +113,9 @@ export function SeatMap({ layout, taken, chosen, onTap }: Props) {
     // Only when the zoom changes: moving the map under a finger is confusing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zoom]);
+
+  const middle = chosen.reduce((sum, { x }) => sum + x / chosen.length, 0);
+  const beam = `M${middle} ${depth(chosen[0]?.z ?? 0) - 0.2}L${-layout.screen.width / 2} 0.62Q0 0.1 ${layout.screen.width / 2} 0.62Z`;
 
   /** A finger covers three seats on a phone. The one closest to its middle is meant. */
   function nearest(event: React.MouseEvent<HTMLDivElement>): Seat | undefined {
@@ -182,6 +198,7 @@ export function SeatMap({ layout, taken, chosen, onTap }: Props) {
               d={`M${-layout.screen.width / 2} .62Q0 .1 ${layout.screen.width / 2} .62L${-x0} 5H${x0}Z`}
               fill="url(#light)"
             />
+            {plain && chosen[0] && <Beam d={beam} />}
             <path
               d={`M${-layout.screen.width / 2} .62Q0 .1 ${layout.screen.width / 2} .62`}
               stroke="var(--accent)"
@@ -217,15 +234,17 @@ export function SeatMap({ layout, taken, chosen, onTap }: Props) {
           ))}
         </div>
       </div>
-      <button
-        type="button"
-        onClick={() => setZoom(!zoom)}
-        aria-pressed={zoom}
-        aria-label={zoom ? "Show the whole hall" : "Make the seats larger"}
-        className="bg-raised text-soft hover:text-text absolute -top-1.5 right-0 grid size-10 place-content-center rounded-full lg:hidden"
-      >
-        {zoom ? <ZoomOut className="size-5" /> : <ZoomIn className="size-5" />}
-      </button>
+      {!plain && (
+        <button
+          type="button"
+          onClick={() => setZoom(!zoom)}
+          aria-pressed={zoom}
+          aria-label={zoom ? "Show the whole hall" : "Make the seats larger"}
+          className="bg-raised text-soft hover:text-text absolute -top-1.5 right-0 grid size-10 place-content-center rounded-full lg:hidden"
+        >
+          {zoom ? <ZoomOut className="size-5" /> : <ZoomIn className="size-5" />}
+        </button>
+      )}
     </div>
   );
 }

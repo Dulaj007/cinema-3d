@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { FoodTeaser } from "@/components/food";
 import { Fresh } from "@/components/fresh";
-import { HallViews } from "@/components/hall-views";
 import { Hero } from "@/components/hero";
 import { JsonLd } from "@/components/json-ld";
 import { NowShowing } from "@/components/now-showing";
+import { SeatPreview } from "@/components/seat-preview";
 import { Coming, Heading } from "@/components/sections";
 import { GettingHere } from "@/components/visit";
 import { servingText } from "@/lib/site";
@@ -31,6 +31,9 @@ export default async function Home() {
   ]);
   const { home, food } = site;
   const coming = comingAfter(films, week[0].day);
+  const next = week.flatMap(({ shows }) => shows)[0]?.film;
+  /** What runs on the screen of the hall. */
+  const shown = films.find(({ slug }) => slug === next) ?? films[0];
 
   return (
     <>
@@ -47,15 +50,17 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="wrap pt-24 md:pt-36">
-        <Heading
-          title={home.hallTitle}
-          more={{ href: "/hall", label: "Look around the hall" }}
-        >
-          {home.hallText}
-        </Heading>
-        <HallViews />
-      </section>
+      {shown && (
+        <section className="wrap pt-24 md:pt-36">
+          <Heading
+            title={home.hallTitle}
+            more={{ href: "/hall", label: "More about the hall" }}
+          >
+            {home.hallText}
+          </Heading>
+          <SeatPreview film={shown} />
+        </section>
+      )}
 
       {menu.length + offers.length > 0 && (
         <section className="wrap overflow-x-clip pt-24 md:pt-36">

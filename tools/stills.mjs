@@ -51,15 +51,7 @@ await new Promise((ready) => server.listen(0, ready));
 const only = process.argv[2];
 const list = await readFile("src/data/samples.ts", "utf8");
 const films = [...list.matchAll(/slug: "([^"]+)"/g)].map((match) => match[1]);
-const sample = "avengers-doomsday";
-const wide = [1680, 800];
 const jobs = [
-  ...["K12", "F12", "C12", "B9"].map((seat) => ({
-    film: sample,
-    seat,
-    size: wide,
-    out: `public/views/${seat.toLowerCase()}.webp`,
-  })),
   {
     film: "king",
     pose: { eye: [0.3, 2.82, 17], yaw: -0.465, pitch: -0.139, roll: 0.015, fov: 96.4 },

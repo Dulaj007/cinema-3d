@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.1: simpler for visitors
+
+- **A menu that says what it is.** Movies, Showtimes and My tickets. Everything else is one step further, in the footer.
+- **The booking window shows everything.** The whole week in one strip, all films of the day below each other, nothing hidden behind an edge. "Show all movies" stays on the chosen day.
+- **Seats anywhere.** Every tap is one seat, together or apart.
+- **Snacks are optional.** One switch takes them off the site, the booking and the panel. The cinema chooses the name, the question while booking, what is asked about, and whether people pick it up or get it at their seat, with a message of its own.
+- **Look around the hall.** The front page has the real hall in 3D next to its plan, and moves from the front row to the couple boxes until somebody takes over. Four still pictures are gone.
+- **A footer with hills** that end nowhere, and a name that can be read.
+
 ## 3.0: a product for every cinema
 
 - **A new name.** Misty Lite Cinema is now Cinema 3D. Name, logo, icon, texts and everything for search engines are changed in the admin panel.

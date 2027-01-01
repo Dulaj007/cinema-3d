@@ -10,12 +10,12 @@
 
 ## For visitors
 
-![Five phones: film of the day, booking window, seats, food and ticket](docs/phones.webp)
+![Five phones: film of the day, booking window, seats, snacks and ticket](docs/phones.webp)
 
 - **Three taps from anywhere to a seat.** "Book" opens films, days and times on every page. Two good seats are chosen already.
-- **See the screen before you sit there.** Tap a seat and look around with a finger. Every tap is one seat, so friends can also sit apart.
+- **See the screen before you sit there.** The front page moves through the hall from row to row. While booking, tap a seat and look around with a finger. Every tap is one seat, so friends can also sit apart.
 - **Pay the Sri Lankan way.** Cards, eZ Cash, mCash, Genie and more through PayHere, or cash at the counter.
-- **Popcorn without standing in line.** Food goes on the same bill, and offers and codes take something off it.
+- **Popcorn without standing in line.** Snacks and drinks go on the same bill, if the cinema sells any. Offers and codes take something off it.
 - **The ticket is a QR code** on the phone and in the mail, with calendar, directions and seat plan.
 - **A profile, if you like.** Sign in with Google for tickets, films you have seen and films for later on every phone. Booking works without it.
 - **Trailers, cast and facts** on the page of every film.
@@ -24,7 +24,7 @@
 
 ## For the cinema
 
-![Admin panel: numbers, show times, a film, name and texts](docs/admin.webp)
+![Admin panel: numbers, show times, a film, snacks and drinks](docs/admin.webp)
 
 |                         |                                                                                                                                            |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -33,6 +33,7 @@
 | **Cinemas and halls**   | As many as you have, each with address, prices and a hall plan that is drawn with the mouse. Every hall gets its 3D view by itself.        |
 | **Orders**              | Find and cancel them, move a show or call it off. People with an email hear about it.                                                      |
 | **Sell, door and food** | Tickets at the counter, a camera that reads them at the door, and food that is handed out once.                                            |
+| **Snacks and drinks**   | One switch for the whole thing. Call it what you like, say whether people pick it up or you bring it to their seats, in your own words.    |
 | **Offers**              | Per cent or rupees, on tickets, food or both, for a day of the week, a group or a code.                                                    |
 | **Numbers**             | How many people look at a film, choose a time, choose seats, go to pay and get tickets. Counted only after a yes, without another company. |
 | **Name and texts**      | Name, logo, icon, search texts, contact, front page, questions, terms and privacy. Nothing says "Cinema 3D" if you do not want it to.      |
@@ -54,8 +55,8 @@ Open http://localhost:3000, and http://localhost:3000/admin for the panel. The f
 |                                     |                                                                           |
 | ----------------------------------- | ------------------------------------------------------------------------- |
 | `npm run build` and `npm start`     | The finished site                                                         |
-| `npm test`                          | 142 tests: seats, times, money, signatures of payments, offers, film data |
-| `npm run test:browser`              | 39 tests in Chrome, from the first tap to the door (after a build)        |
+| `npm test`                          | 143 tests: seats, times, money, signatures of payments, offers, film data |
+| `npm run test:browser`              | 41 tests in Chrome, from the first tap to the door (after a build)        |
 | `npm run lint`, `npm run typecheck` | Style and types                                                           |
 | `node tools/stills.mjs`             | Photographs the 3D hall again                                             |
 

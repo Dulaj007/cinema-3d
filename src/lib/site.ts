@@ -110,7 +110,7 @@ export const DEFAULTS: Site = {
     nowText: "Pick a day, tap a time, choose where you sit.",
     hallTitle: "See your seat first.",
     hallText:
-      "Every hall is here in its real size. Before you book you see the screen the way you will on the night.",
+      "The hall is here in its real size. Tap a seat and look at the screen from there.",
     foodTitle: "Get the popcorn.",
     foodText: "",
     soonTitle: "Save the date.",
