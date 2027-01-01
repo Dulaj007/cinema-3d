@@ -96,9 +96,12 @@ type Sample = Pick<
   | "story"
   | "accent"
   | "focus"
-> & { runtime?: number; rating?: string };
+> & { runtime?: number; rating?: string; trailer?: string };
 
-/** Newest first. Dates, running times and names are the ones of the Lite Cinemas programme. */
+/**
+ * Newest first. Dates, running times and names are the ones of the Lite Cinemas programme. The
+ * trailers are on the channels of the studios, or of a cinema that shows the film.
+ */
 const films: Sample[] = [
   {
     slug: "shrek-5",
@@ -141,6 +144,7 @@ const films: Sample[] = [
       "Crystal meteors fall from the sky, and they are only the first sign. Humans and Titans have to stand together. Then Kong is infected by the enemy that came to destroy Godzilla.",
     accent: "#4eb0ea",
     focus: "58% 50%",
+    trailer: "R5e8m-LqE5E",
   },
   {
     slug: "sonic-the-hedgehog-4",
@@ -155,6 +159,7 @@ const films: Sample[] = [
       "Life in Green Hills is quiet until a hedgehog with a very large hammer turns up. Her name is Amy, and she knows that Dr. Robotnik is alive and wants to rewrite the past.",
     accent: "#3fce52",
     focus: "70% 50%",
+    trailer: "a-bChZruHd0",
   },
   {
     slug: "ice-age-boiling-point",
@@ -170,6 +175,7 @@ const films: Sample[] = [
       "Manny, Sid, Diego and Ellie set out for parts of the Lost World that nobody has seen, full of dinosaurs and lava. Scrat only wants his acorn, and this time he is not the only Scrat.",
     accent: "#ef8f4e",
     focus: "55% 40%",
+    trailer: "e67Qtn_3hkc",
   },
   {
     slug: "the-angry-birds-movie-3",
@@ -186,6 +192,7 @@ const films: Sample[] = [
       "Red has handled pigs, eagles and an ice volcano. Now comes the hard part: being a father, while the world needs saving once more.",
     accent: "#ffc53a",
     focus: "50% 40%",
+    trailer: "j38tT6pTTjU",
   },
   {
     slug: "king",
@@ -202,6 +209,7 @@ const films: Sample[] = [
       "A mentor and his student set out on a journey that nobody expects them to survive. Everything he knows about staying alive, she has to learn on the way.",
     accent: "#ff4b5c",
     focus: "46% 40%",
+    trailer: "gi72i9kteVA",
   },
   {
     slug: "avengers-doomsday",
@@ -218,6 +226,7 @@ const films: Sample[] = [
       "Heroes from three universes are on a collision course. Between them stands Victor von Doom, a threat that none of them has ever met.",
     accent: "#35c6d6",
     focus: "50% 20%",
+    trailer: "Wb8Tq_HD4E8",
   },
   {
     slug: "eka-gei-sokari",
@@ -239,6 +248,7 @@ const films: Sample[] = [
       "The 1930s, in a hill village called Akiriyankumbura. Sedera Menike is beautiful, and her brothers Dingira and Dungura watch over her every step.",
     accent: "#e6b771",
     focus: "66% 40%",
+    trailer: "fX3FsMZ7Vdg",
   },
 ];
 

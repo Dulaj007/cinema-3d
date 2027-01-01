@@ -9,6 +9,7 @@ import { isOver, type Show, type Week } from "@/lib/shows";
 import { dayAt, dayName, length } from "@/lib/time";
 import { useWeek } from "./site";
 import { Stub, useNow } from "./time";
+import { Trailer } from "./trailer";
 
 interface Slide {
   film: Film;
@@ -188,13 +189,22 @@ export function Hero({
                     />
                   ))}
                 </div>
-                <Link
-                  href={`/movies/${film.slug}`}
-                  className="text-text/90 hover:text-text inline-flex items-center gap-1.5 self-start py-1.5 font-medium"
-                >
-                  About the film and all times{" "}
-                  <ArrowRight className="size-4" aria-hidden />
-                </Link>
+                <div className="flex flex-wrap items-center gap-x-6">
+                  {film.trailer && (
+                    <Trailer
+                      film={film}
+                      className="text-text/90 hover:text-text inline-flex items-center gap-2 py-1.5 font-medium"
+                    >
+                      <Play className="size-4 fill-current" aria-hidden /> Trailer
+                    </Trailer>
+                  )}
+                  <Link
+                    href={`/movies/${film.slug}`}
+                    className="text-text/90 hover:text-text inline-flex items-center gap-1.5 py-1.5 font-medium"
+                  >
+                    About the film <ArrowRight className="size-4" aria-hidden />
+                  </Link>
+                </div>
               </div>
             ) : (
               <Link
