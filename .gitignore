@@ -17,6 +17,9 @@
 /.next/
 /out/
 
+# database of a computer without a real one
+/.data/
+
 # production
 /build
 

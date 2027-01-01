@@ -1,0 +1,81 @@
+/**
+ * Steps that build the database, oldest first. A step that is in use is never changed: whatever
+ * comes later is a new one. They run by themselves, see index.ts.
+ */
+export const migrations: readonly string[] = [
+  `
+  create table settings (key text primary key, value jsonb not null);
+
+  create table cinemas (
+    id text primary key,
+    name text not null,
+    short text not null,
+    town text not null,
+    address text not null,
+    region text not null default '',
+    phone text not null default '',
+    email text not null default '',
+    whatsapp text not null default '',
+    directions text not null default '',
+    lat double precision,
+    lng double precision,
+    about text not null default '',
+    equipment text[] not null default '{}',
+    sort integer not null default 0,
+    active boolean not null default true
+  );
+
+  create table halls (
+    id text primary key,
+    cinema text not null references cinemas(id),
+    name text not null,
+    plan jsonb not null,
+    prices jsonb not null,
+    cleaning integer not null default 20,
+    sort integer not null default 0,
+    active boolean not null default true,
+    sample boolean not null default false
+  );
+
+  create table films (
+    slug text primary key,
+    title text not null,
+    release text not null,
+    runtime integer,
+    rating text not null default '',
+    languages text[] not null default '{}',
+    genres text[] not null default '{}',
+    director text not null default '',
+    actors text[] not null default '{}',
+    line text not null default '',
+    story text not null default '',
+    accent text not null default '#ff8f45',
+    focus text not null default '50% 50%',
+    poster text not null default '',
+    wide text not null default '',
+    screen text not null default '',
+    seat text not null default '',
+    og text not null default '',
+    trailer text not null default '',
+    country text not null default '',
+    imdb text not null default '',
+    hidden boolean not null default false,
+    sample boolean not null default false
+  );
+
+  create table shows (
+    id text primary key,
+    hall text not null references halls(id),
+    film text not null references films(slug) on update cascade,
+    starts timestamptz not null,
+    ends timestamptz not null,
+    language text not null default '',
+    format text not null default '2D',
+    prices jsonb,
+    closed boolean not null default false,
+    sample boolean not null default false
+  );
+  create index shows_starts on shows (starts);
+  create index shows_film on shows (film);
+  `,
+];
