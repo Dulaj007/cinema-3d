@@ -2,11 +2,18 @@ import type { ReactNode } from "react";
 import { Footer } from "@/components/footer";
 import { Header, PreviewNote } from "@/components/header";
 import { TabBar } from "@/components/nav";
+import { getSite } from "@/server/site";
 
-export default function SiteLayout({ children }: { children: ReactNode }) {
+export default async function SiteLayout({ children }: { children: ReactNode }) {
+  const { notice } = (await getSite()).home;
   return (
     <>
       <PreviewNote />
+      {notice && (
+        <p className="bg-glow text-night px-4 py-2.5 text-center text-[15px] font-semibold">
+          {notice}
+        </p>
+      )}
       <Header />
       <main id="main" className="flex-1">
         {children}

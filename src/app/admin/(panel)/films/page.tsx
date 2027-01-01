@@ -42,7 +42,7 @@ export default async function Page() {
         {all.map((film) => {
           const n = planned.get(film.slug) ?? 0;
           return (
-            <li key={film.slug}>
+            <li key={film.slug} className="min-w-0">
               <Link
                 href={`/admin/films/${film.slug}`}
                 className="bg-panel hover:bg-raised flex items-center gap-4 rounded-2xl p-3 pr-5 transition-colors"
