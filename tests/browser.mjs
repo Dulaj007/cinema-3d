@@ -143,8 +143,10 @@ describe("the site", { timeout: 600_000 }, () => {
       await close();
     });
 
-  it("draws the hall and can be used with the keyboard", async () => {
+  it("draws the hall and can be used with the keyboard", async (t) => {
     const solid = await chrome();
+    // Also after a mistake: an open browser would keep the whole run waiting.
+    t.after(() => solid.close());
     const { page, problems, close } = await visit(await tomorrow(), {
       ...computer,
       from: solid,
@@ -176,6 +178,8 @@ describe("the site", { timeout: 600_000 }, () => {
       straight.some((value, i) => Math.abs(value - turned[i]) > 40),
       "the head turns",
     );
+    // Without a graphics card every point costs time, so the large view is tested in a small window.
+    await page.setViewportSize({ width: 480, height: 400 });
     await page.getByRole("button", { name: "Large view" }).click();
     // It fills the window: no bar lies over it, neither at the top nor at the bottom.
     const covers = await page.evaluate(() =>
@@ -190,7 +194,6 @@ describe("the site", { timeout: 600_000 }, () => {
     await page.getByRole("button", { name: "Large view" }).waitFor();
     assert.deepEqual(problems, []);
     await close();
-    await solid.close();
   });
 
   it("sells seats without 3D too", async () => {
