@@ -2,7 +2,8 @@ import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import { Heading } from "@/components/sections";
 import { withLinks } from "@/components/text-page";
-import { questions } from "@/lib/site";
+import { questions, servingText } from "@/lib/site";
+import { getMenu } from "@/server/extras";
 import { getSite } from "@/server/site";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -15,12 +16,24 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page() {
-  const { pages } = await getSite();
+  const [{ pages, food }, menu] = await Promise.all([getSite(), getMenu()]);
+  const asked = [
+    ...questions(pages.questions),
+    // Follows the settings by itself, so that it is never wrong.
+    ...(menu.length
+      ? [
+          {
+            question: `${food.name}: how does it work?`,
+            answer: `Add them to your booking after you pick your seats. ${servingText(food)}`,
+          },
+        ]
+      : []),
+  ];
   return (
     <div className="wrap pt-10 md:pt-16">
       <Heading as="h1" title="Good questions" />
       <div className="divide-line border-line mt-8 max-w-3xl divide-y border-y">
-        {questions(pages.questions).map(({ question, answer }) => (
+        {asked.map(({ question, answer }) => (
           <details
             key={question}
             className="group [&_a]:text-text [&_a]:underline [&_a]:underline-offset-4"

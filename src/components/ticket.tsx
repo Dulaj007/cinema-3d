@@ -9,13 +9,15 @@ import { layoutOf } from "@/hall/layout";
 import { saveCalendar } from "@/lib/ics";
 import { QR_SIZE, qrPath } from "@/lib/qr";
 import { seatNames } from "@/lib/seats";
-import { rupees } from "@/lib/site";
+import { SERVING, rupees } from "@/lib/site";
 import { dropTicket, updateTicket, useTickets, type Ticket } from "@/lib/tickets";
 import { clock, dayAt, moment, monthDay, rightNow, timeAt, weekday } from "@/lib/time";
 import { HallPlan } from "./hall-plan";
+import { useSite } from "./site";
 
 export function TicketCard({ ticket, fresh }: { ticket: Ticket; fresh?: boolean }) {
   const { film, cinema, sample } = ticket;
+  const { food } = useSite();
   const card = useRef<HTMLElement>(null);
   useEffect(() => {
     if (fresh) card.current?.focus({ preventScroll: true });
@@ -98,9 +100,7 @@ export function TicketCard({ ticket, fresh }: { ticket: Ticket; fresh?: boolean 
             <span>
               <strong className="font-semibold">{ticket.food}</strong>
               <span className="block text-[14px] text-[#65565c]">
-                {ticket.served
-                  ? "You have it already."
-                  : "At the counter, with this code."}
+                {ticket.served ? "You have it already." : SERVING[food.way].ticket}
               </span>
             </span>
           </p>

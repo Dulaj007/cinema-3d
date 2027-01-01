@@ -13,7 +13,8 @@ import {
   type Offer,
   type Visit,
 } from "@/lib/extras";
-import { rupees } from "@/lib/site";
+import { rupees, servingText } from "@/lib/site";
+import { useSite } from "@/components/site";
 
 /** Popcorn and drinks, a thumb away from the payment. */
 export function Snacks({
@@ -25,6 +26,7 @@ export function Snacks({
   basket: Basket;
   onChange: (basket: Basket) => void;
 }) {
+  const site = useSite().food;
   if (!menu.length) return null;
   const full = pieces(basket) >= MOST_FOOD;
   const button =
@@ -32,11 +34,9 @@ export function Snacks({
   return (
     <section aria-labelledby="snacks" className="mt-8">
       <h2 id="snacks" className="text-2xl">
-        Something to eat?
+        {site.title || site.name}
       </h2>
-      <p className="text-soft mt-1 text-[15px]">
-        You get it at the counter, without standing in line to pay.
-      </p>
+      <p className="text-soft mt-1 text-[15px]">{servingText(site)}</p>
       <ul className="rail mt-4 gap-3">
         {menu.map((food) => {
           const n = basket[food.id] ?? 0;
@@ -162,7 +162,7 @@ export function CodeField({
         : counts
           ? `${counts.title} saves you more, so that one counts.`
           : coupon.target === "food"
-            ? "It counts as soon as you add food."
+            ? "It counts as soon as you add a snack."
             : "");
     return (
       <div className="bg-panel mt-6 flex items-center gap-3 rounded-2xl py-2.5 pr-2 pl-4">

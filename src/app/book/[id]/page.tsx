@@ -44,7 +44,7 @@ export default async function Page({ params }: Props) {
       prices={prices}
       sold={taken}
       ways={ways}
-      menu={menuOf(menu, show.cinema)}
+      menu={menuOf(menu, show.cinema).filter(({ asked }) => asked)}
       offers={(await offersFor(show)).map(publicOffer)}
       book={book}
       letGo={letGo}

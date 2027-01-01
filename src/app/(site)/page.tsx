@@ -7,6 +7,7 @@ import { JsonLd } from "@/components/json-ld";
 import { NowShowing } from "@/components/now-showing";
 import { Coming, Heading } from "@/components/sections";
 import { GettingHere } from "@/components/visit";
+import { servingText } from "@/lib/site";
 import { rightNow } from "@/lib/time";
 import { getMenu, getOffers } from "@/server/extras";
 import { comingAfter, getFilms, getWeek } from "@/server/programme";
@@ -28,7 +29,7 @@ export default async function Home() {
     getMenu(),
     getOffers(),
   ]);
-  const { home } = site;
+  const { home, food } = site;
   const coming = comingAfter(films, week[0].day);
 
   return (
@@ -59,10 +60,10 @@ export default async function Home() {
       {menu.length + offers.length > 0 && (
         <section className="wrap overflow-x-clip pt-24 md:pt-36">
           <Heading
-            title={home.foodTitle}
-            more={{ href: "/food", label: "All food and offers" }}
+            title={menu.length ? home.foodTitle || food.name : "Offers"}
+            more={{ href: "/food", label: "See everything" }}
           >
-            {home.foodText}
+            {menu.length > 0 && (home.foodText || servingText(food))}
           </Heading>
           <FoodTeaser menu={menu} offers={offers} />
         </section>

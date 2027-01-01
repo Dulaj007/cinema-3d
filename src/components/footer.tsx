@@ -7,7 +7,8 @@ import { Hills } from "./hills";
 import { Logo } from "./logo";
 import { Address, Contact } from "./visit";
 
-const columns = (food: boolean) => [
+/** Without a name nobody hears about snacks. */
+const columns = (snacks: string) => [
   {
     title: "Movies",
     places: [
@@ -20,7 +21,7 @@ const columns = (food: boolean) => [
     title: "Cinema",
     places: [
       ["The hall", "/hall"],
-      ...(food ? [["Food and offers", "/food"]] : []),
+      ...(snacks ? [[snacks, "/food"]] : []),
       ["How to get here", "/visit"],
     ],
   },
@@ -36,7 +37,7 @@ const columns = (food: boolean) => [
 ];
 
 export async function Footer() {
-  const [{ name, contact }, menu, offers] = await Promise.all([
+  const [{ name, contact, food }, menu, offers] = await Promise.all([
     getSite(),
     getMenu(),
     getOffers(),
@@ -54,23 +55,25 @@ export async function Footer() {
             </div>
           </div>
           <nav aria-label="More pages" className="grid grid-cols-2 gap-8 sm:grid-cols-3">
-            {columns(menu.length + offers.length > 0).map(({ title, places }) => (
-              <div key={title}>
-                <p className="font-display text-lg font-semibold">{title}</p>
-                <ul className="mt-2">
-                  {places.map(([label, href]) => (
-                    <li key={href}>
-                      <Link
-                        href={href}
-                        className="text-soft hover:text-text inline-block py-1.5 transition-colors"
-                      >
-                        {label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+            {columns(menu.length ? food.name : offers.length ? "Offers" : "").map(
+              ({ title, places }) => (
+                <div key={title}>
+                  <p className="font-display text-lg font-semibold">{title}</p>
+                  <ul className="mt-2">
+                    {places.map(([label, href]) => (
+                      <li key={href}>
+                        <Link
+                          href={href}
+                          className="text-soft hover:text-text inline-block py-1.5 transition-colors"
+                        >
+                          {label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ),
+            )}
           </nav>
         </div>
         <div className="text-faint mt-12 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 text-sm">
