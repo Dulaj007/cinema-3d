@@ -20,17 +20,17 @@ import { useSite } from "./site";
 export function Profile({
   films,
   playing,
-  problem,
 }: {
   films: Film[];
   /** Films with a show in the next days. */
   playing: string[];
-  problem?: boolean;
 }) {
   const me = useMe();
   const tickets = useTickets();
   const { google, sample } = useSite();
   if (!me || !tickets) return <div className="min-h-[60vh]" />;
+  // Google sends people back with it. Only the browser gets this far, so the page can be built ahead.
+  const problem = new URLSearchParams(location.search).has("problem");
   const { person } = me;
   const today = dayAt(rightNow());
   const valid = tickets.filter(({ gone }) => !gone);

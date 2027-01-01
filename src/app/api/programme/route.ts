@@ -3,6 +3,11 @@ import { rightNow } from "@/lib/time";
 import type { Programme } from "@/components/quick-book";
 import { getFilms, getWeek } from "@/server/programme";
 
+// Built ahead like the pages, and again after a change in the admin panel. The database may be
+// asleep, and a window that somebody has opened must not wait for it.
+export const dynamic = "force-static";
+export const revalidate = 600;
+
 /** The films and times of the coming days, for the window that books from every page. */
 export async function GET() {
   const now = rightNow();
@@ -24,5 +29,5 @@ export async function GET() {
         rating,
       })),
   };
-  return Response.json(answer, { headers: { "Cache-Control": "no-store" } });
+  return Response.json(answer);
 }

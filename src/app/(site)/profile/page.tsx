@@ -9,20 +9,14 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-export default async function Page({
-  searchParams,
-}: {
-  searchParams: Promise<{ problem?: string }>;
-}) {
-  const [films, week, { problem }] = await Promise.all([
-    getFilms(),
-    getWeek(rightNow()),
-    searchParams,
-  ]);
+export const revalidate = 600;
+
+export default async function Page() {
+  const [films, week] = await Promise.all([getFilms(), getWeek(rightNow())]);
   const playing = new Set(week.flatMap(({ shows }) => shows.map(({ film }) => film)));
   return (
     <div className="wrap pt-8 md:pt-16">
-      <Profile films={films} playing={[...playing]} problem={Boolean(problem)} />
+      <Profile films={films} playing={[...playing]} />
     </div>
   );
 }

@@ -36,6 +36,7 @@ const want = (film: string | null) => {
 };
 
 const FRESH = 60_000;
+const OLD = 30 * 60_000;
 let kept: { at: number; programme: Promise<Programme> } | undefined;
 
 /** Asked for as soon as a finger touches the button, so that it is there when the window is. */
@@ -102,12 +103,23 @@ function Choices({ first }: { first: string }) {
   const [found, setFound] = useState<Programme | "failed">();
   useEffect(() => {
     let here = true;
+    let again: number | undefined;
+    const show = (answer: Programme) => here && setFound(answer);
     programme().then(
-      (answer) => here && setFound(answer),
+      (answer) => {
+        show(answer);
+        // The first visitor after a quiet night sees old times, and orders new ones with that.
+        if (here && Date.now() - answer.now > OLD)
+          again = window.setTimeout(() => {
+            kept = undefined;
+            programme().then(show, () => {});
+          }, 2500);
+      },
       () => here && setFound("failed"),
     );
     return () => {
       here = false;
+      clearTimeout(again);
     };
   }, []);
   if (found === "failed")

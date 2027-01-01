@@ -128,8 +128,8 @@ describe("a profile", { timeout: 300_000 }, () => {
     await title(page, "Hello, Nimal.");
     await page.getByText("nimal@example.com").waitFor();
 
-    const second = await visitor("/profile", computer);
-    await second.page.getByRole("link", { name: "Continue with Google" }).click();
+    // The profile page is one of those, so this goes where its button leads.
+    const second = await visitor("/api/google?to=/profile", computer);
     await title(second.page, "Hello, Nimal.");
     await title(second.page, "Coming up");
     await second.page.getByRole("link", { name: /Shrek 5/ }).waitFor();
