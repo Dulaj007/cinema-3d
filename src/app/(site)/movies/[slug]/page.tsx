@@ -1,11 +1,15 @@
 import { ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Fresh } from "@/components/fresh";
 import { JsonLd } from "@/components/json-ld";
+import { BookBar } from "@/components/quick-book";
 import { Save } from "@/components/save";
+import { Share } from "@/components/share";
 import { FilmTimes, Remember } from "@/components/timetable";
+import { PlaySign, Trailer } from "@/components/trailer";
 import { Count } from "@/lib/count";
 import { isComing, picture, type Film } from "@/lib/film";
 import { startsAt, type Show, type Week } from "@/lib/shows";
@@ -84,17 +88,34 @@ function facts(film: Film, shows: Show[], sample: boolean) {
 export default async function Page(props: Props) {
   const film = await load(props);
   const now = rightNow();
-  const [{ state }, week] = await Promise.all([getSite(), getWeek(now)]);
+  const [{ name, state }, week, films] = await Promise.all([
+    getSite(),
+    getWeek(now),
+    getFilms(),
+  ]);
   const shows = week
     .flatMap((entry) => entry.shows)
     .filter((show) => show.film === film.slug);
+  const today = week[0].day;
+  const coming = isComing(film, today);
+  const formats = [...new Set(shows.map(({ format }) => format))];
+  const short = [film.rating, film.runtime && length(film.runtime), ...film.genres];
   const details = [
+    [
+      coming ? "Opens" : "Opened",
+      film.release
+        ? `${monthDay(film.release)} ${film.release.slice(0, 4)}`
+        : "Not announced yet",
+    ],
     ["Languages", film.languages.join(", ")],
-    ["Length", film.runtime ? length(film.runtime) : "Not announced yet"],
-    ["Rating", film.rating || "Not announced yet"],
+    ["Shown in", formats.join(" and ")],
     [film.director.includes(",") ? "Directors" : "Director", film.director],
-    ["With", film.cast.join(", ")],
-  ];
+    ["From", film.country],
+  ].filter(([, value]) => value);
+  const on = new Set(week.flatMap((entry) => entry.shows.map((show) => show.film)));
+  const others = films
+    .filter(({ slug }) => slug !== film.slug && on.has(slug))
+    .slice(0, 6);
   return (
     <div style={{ "--accent": film.accent } as React.CSSProperties}>
       <Fresh built={now} />
@@ -113,21 +134,61 @@ export default async function Page(props: Props) {
           style={{ objectPosition: film.focus }}
         />
         <div className="absolute inset-0 bg-[linear-gradient(180deg,#0c0a0fa0,#0c0a0f00_30%,#0c0a0f00_45%,#0c0a0f)]" />
+        {film.trailer && (
+          <div className="absolute inset-x-0 top-[4.25rem] bottom-20 grid place-content-center md:bottom-52">
+            <Trailer film={film} className="group grid justify-items-center gap-3">
+              <PlaySign />
+              <span className="text-[15px] font-semibold [text-shadow:0_1px_12px_#000c] md:text-base">
+                Watch the trailer
+              </span>
+            </Trailer>
+          </div>
+        )}
       </div>
       <div className="wrap relative -mt-20 md:-mt-52">
         <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[1fr_26rem]">
-          <div>
+          <div className="min-w-0">
             <h1 className="text-[clamp(2.7rem,1.6rem+5vw,5.75rem)] leading-[0.94] font-extrabold tracking-[-0.045em]">
               {film.title}
             </h1>
             <p className="text-text/90 mt-3 text-lg md:text-2xl">{film.line}</p>
+            <ul className="mt-5 flex flex-wrap gap-2">
+              {short.filter(Boolean).map((fact) => (
+                <li
+                  key={fact}
+                  className="rounded-full bg-[#fff0e617] px-3.5 py-1.5 text-[14.5px] font-medium"
+                >
+                  {fact}
+                </li>
+              ))}
+            </ul>
             <div className="mt-8 lg:hidden">
-              <Times film={film} shows={shows} week={week} now={now} />
+              <BookBar film={film} week={week} now={now}>
+                <Times film={film} shows={shows} week={week} now={now} short />
+              </BookBar>
             </div>
-            <p className="text-soft mt-9 max-w-2xl text-[17px] leading-relaxed md:mt-10 md:text-lg">
+            <div className="mt-8 flex flex-wrap gap-2.5">
+              <Save film={film} words />
+              <Share title={`${film.title} at ${name.name}`} />
+            </div>
+            <h2 className="mt-12 text-3xl md:text-4xl">What it is about</h2>
+            <p className="text-soft mt-4 max-w-2xl text-[17px] leading-relaxed md:text-lg">
               {film.story}
             </p>
-            <dl className="divide-line border-line mt-8 max-w-2xl divide-y border-y">
+            {film.cast.length > 0 && (
+              <>
+                <h2 className="mt-12 text-3xl md:text-4xl">Who is in it</h2>
+                <ul className="mt-5 grid max-w-2xl gap-x-8 gap-y-1 text-[17px] sm:grid-cols-2">
+                  {film.cast.map((person) => (
+                    <li key={person} className="border-line border-b py-2.5 font-medium">
+                      {person}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <h2 className="mt-12 text-3xl md:text-4xl">Good to know</h2>
+            <dl className="divide-line border-line mt-5 max-w-2xl divide-y border-y">
               {details.map(([name, value]) => (
                 <div key={name} className="grid grid-cols-[6.5rem_1fr] gap-4 py-3">
                   <dt className="text-faint">{name}</dt>
@@ -135,16 +196,17 @@ export default async function Page(props: Props) {
                 </div>
               ))}
             </dl>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Save film={film} words />
-              <a
-                href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${film.title} official trailer`)}`}
-                target="_blank"
-                rel="noopener"
-                className="ghost"
-              >
-                Trailer on YouTube <ExternalLink className="size-4" aria-hidden />
-              </a>
+            <div className="mt-6 flex flex-wrap gap-2.5">
+              {!film.trailer && (
+                <Out
+                  href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${film.title} official trailer`)}`}
+                >
+                  Trailer on YouTube
+                </Out>
+              )}
+              {film.imdb && (
+                <Out href={`https://www.imdb.com/title/${film.imdb}/`}>More on IMDb</Out>
+              )}
             </div>
           </div>
           <aside className="hidden lg:block">
@@ -168,27 +230,61 @@ export default async function Page(props: Props) {
             </figcaption>
           </figure>
         )}
+        {others.length > 0 && (
+          <section className="overflow-x-clip pt-20 md:pt-28">
+            <h2 className="text-3xl md:text-4xl">Also on now</h2>
+            <ul className="rail mt-6 md:gap-5">
+              {others.map((other) => (
+                <li key={other.slug} className="w-[9rem] md:w-48">
+                  <Link href={`/movies/${other.slug}`} className="group block">
+                    <span className="block overflow-hidden rounded-xl">
+                      <Image
+                        src={picture(other, "poster")}
+                        alt=""
+                        width={720}
+                        height={1080}
+                        sizes="192px"
+                        className="ease-soft aspect-2/3 w-full object-cover transition-transform duration-700 group-hover:scale-[1.035]"
+                      />
+                    </span>
+                    <span className="mt-3 block leading-snug font-medium">
+                      {other.title}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </div>
   );
 }
+
+const Out = ({ href, children }: { href: string; children: string }) => (
+  <a href={href} target="_blank" rel="noopener" className="ghost">
+    {children} <ExternalLink className="size-4" aria-hidden />
+  </a>
+);
 
 function Times({
   film,
   shows,
   week,
   now,
+  short,
 }: {
   film: Film;
   shows: Show[];
   week: Week;
   now: number;
+  short?: boolean;
 }) {
   if (shows.length)
     return (
       <>
-        <h2 className="mb-5 text-2xl">Choose a time</h2>
-        <FilmTimes film={film} week={week} now={now} />
+        <h2 className={`text-2xl ${short ? "mb-3" : "mb-5"}`}>Choose a time</h2>
+        <FilmTimes film={film} week={week} now={now} short={short} />
       </>
     );
   const soon = isComing(film, week[0].day);
