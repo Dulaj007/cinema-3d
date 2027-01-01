@@ -144,6 +144,27 @@ describe("the site", { timeout: 600_000 }, () => {
       await close();
     });
 
+  it("shows the view from every place on the front page", async () => {
+    const { page, problems, close } = await visit("/", phone);
+    const places = page.getByRole("group", { name: "Place in the hall" });
+    // It is built when somebody comes close.
+    assert.equal(await page.locator("[data-seat]").count(), 0);
+    await places.scrollIntoViewIfNeeded();
+    await places.getByRole("button", { name: "Couple box" }).click();
+    await page.locator('[data-seat][data-state="yours"]').first().waitFor();
+    assert.equal((await yours(page)).length, 2, "both seats of the box");
+    const seat = page.locator('[data-seat][data-state="free"]:not([data-box])').nth(40);
+    const id = await seat.getAttribute("data-seat");
+    await seat.click();
+    assert.deepEqual(await yours(page), [id]);
+    await page.getByText(id, { exact: true }).first().waitFor();
+    // Whoever has taken over is not taken somewhere else.
+    await page.waitForTimeout(3600);
+    assert.deepEqual(await yours(page), [id]);
+    assert.deepEqual(problems, []);
+    await close();
+  });
+
   it("draws the hall and can be used with the keyboard", async (t) => {
     const solid = await chrome();
     // Also after a mistake: an open browser would keep the whole run waiting.
