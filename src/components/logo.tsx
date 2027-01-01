@@ -34,20 +34,24 @@ export function Logo({ id, large }: { id?: string; large?: boolean }) {
   const words = name.split(" ");
   const last = words.length > 1 ? words.pop() : "";
   return (
-    <span className={`inline-flex items-center ${large ? "gap-3" : "gap-2.5"}`}>
+    <span
+      className={`inline-flex max-w-full items-center ${large ? "gap-3" : "gap-2.5"}`}
+    >
       {logo ? (
         // eslint-disable-next-line @next/next/no-img-element -- small, and made to size already
-        <img src={logo} alt="" className={large ? "h-11" : "h-8"} />
+        <img src={logo} alt="" className={`shrink-0 ${large ? "h-11" : "h-8"}`} />
       ) : (
-        <Mark id={id} className={large ? "size-11" : "size-8"} />
+        <Mark id={id} className={`shrink-0 ${large ? "size-11" : "size-8"}`} />
       )}
-      <span className="font-display leading-none font-bold tracking-tight">
-        <span className={large ? "text-2xl" : "text-lg"}>
+      <span className="font-display min-w-0 leading-none font-bold tracking-tight">
+        <span
+          className={large ? "text-2xl" : "block truncate pb-0.5 text-lg leading-none"}
+        >
           {words.join(" ")} <span className="text-soft font-medium">{last}</span>
         </span>
         <span
           // The header of a computer has a button with the town in it.
-          className={`${id === "header" && cinemas.length > 1 ? "md:hidden" : ""} text-faint block font-sans font-medium tracking-normal ${large ? "mt-1.5 text-[13px]" : "mt-1 text-[11px]"}`}
+          className={`${id === "header" && cinemas.length > 1 ? "md:hidden" : ""} text-faint block font-sans font-medium tracking-normal ${large ? "mt-1.5 text-[13px]" : "mt-0.5 truncate text-[11px]"}`}
         >
           {town}
         </span>

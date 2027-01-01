@@ -64,3 +64,20 @@ export function CinemaSwitch({ className = "" }: { className?: string }) {
     </>
   );
 }
+
+/** One line with the chosen cinema, for a window that is open already. */
+export function CinemaName({ onChange }: { onChange: () => void }) {
+  const { name } = useCinema();
+  return (
+    <button
+      type="button"
+      onClick={onChange}
+      className="text-soft hover:text-text -mt-2 mb-2 flex min-h-11 items-center gap-1.5 text-[15px]"
+    >
+      <MapPin className="size-4" strokeWidth={1.8} aria-hidden />
+      {name}
+      <ChevronDown className="size-4" aria-hidden />
+      <span className="sr-only">Choose another cinema</span>
+    </button>
+  );
+}

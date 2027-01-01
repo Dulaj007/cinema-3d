@@ -30,7 +30,7 @@ export function Days({
           type="button"
           aria-pressed={day === value}
           onClick={() => onChange(day)}
-          className="bg-panel text-soft hover:text-text aria-pressed:bg-text aria-pressed:text-night min-h-11 rounded-full px-4.5 text-[15px] font-medium transition-colors"
+          className="bg-panel text-soft hover:text-text aria-pressed:bg-text in-[.sheet]:not-aria-pressed:bg-raised aria-pressed:text-night min-h-11 rounded-full px-4.5 text-[15px] font-medium transition-colors"
         >
           {dayName(day, today)}
         </button>
