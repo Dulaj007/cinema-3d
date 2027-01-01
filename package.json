@@ -4,12 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node tools/cluster.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "test:browser": "node --test tests/browser.mjs",
+    "test:browser": "node --test tests/browser.mjs tests/admin.mjs",
     "format": "prettier --write src tests tools"
   },
   "dependencies": {
