@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import postgres from "postgres";
 
 export const phone = {
   viewport: { width: 390, height: 740 },
@@ -36,9 +37,29 @@ export const soon = (() => {
   };
 })();
 
+/**
+ * With POSTGRES_SERVER every test gets an empty database on that server instead of a folder:
+ * POSTGRES_SERVER=postgres://postgres:secret@localhost npm run test:browser
+ */
+async function database(name) {
+  const server = process.env.POSTGRES_SERVER;
+  if (!server) return { url: "", drop: () => {} };
+  const on = async (order) => {
+    const sql = postgres(server, { max: 1, onnotice: () => {} });
+    await sql.unsafe(order);
+    await sql.end();
+  };
+  await on(`drop database if exists ${name} with (force)`);
+  await on(`create database ${name}`);
+  const url = new URL(server);
+  url.pathname = `/${name}`;
+  return { url: url.href, drop: () => on(`drop database ${name} with (force)`) };
+}
+
 /** flat: without 3D, for tests that are about something else. The hall costs a slow machine most. */
 export async function start(port, env = {}, { flat } = {}) {
   const data = mkdtempSync(join(tmpdir(), "cinema-test-"));
+  const { url, drop } = await database(`cinema_${port}`);
   const server = spawn(
     process.execPath,
     [
@@ -51,7 +72,7 @@ export async function start(port, env = {}, { flat } = {}) {
       stdio: ["ignore", "pipe", "inherit"],
       env: {
         ...process.env,
-        DATABASE_URL: "",
+        DATABASE_URL: url,
         DATA_DIR: data,
         PAGES_IN_MEMORY: "1",
         NEXT_PUBLIC_SITE_URL: `http://localhost:${port}`,
@@ -100,6 +121,7 @@ export async function start(port, env = {}, { flat } = {}) {
       const gone = new Promise((done) => server.once("exit", done));
       server.kill();
       await gone;
+      await drop();
       rmSync(data, { recursive: true, force: true, maxRetries: 5 });
     },
   };
