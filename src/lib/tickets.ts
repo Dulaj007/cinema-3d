@@ -1,13 +1,22 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { Plan } from "../hall/layout";
+import type { Cinema } from "./cinema";
+import type { Film } from "./film";
 import type { Party } from "./seats";
 
-/** A ticket on this phone. Nothing about it is sent anywhere. */
+/**
+ * A ticket on this phone. It carries everything that is printed on it, so it can be read without
+ * a connection and after the film has left the programme.
+ */
 export interface Ticket {
   code: string;
   show: string;
-  film: string;
+  film: Pick<Film, "slug" | "title" | "wide" | "accent" | "focus">;
+  cinema: Pick<Cinema, "name" | "short" | "address" | "directions" | "lat" | "lng">;
+  hall: string;
+  plan: Plan;
   day: string;
   time: string;
   ends: string;
@@ -16,9 +25,10 @@ export interface Ticket {
   party: Party;
   total: number;
   name: string;
+  sample: boolean;
 }
 
-const KEY = "misty-lite:tickets";
+const KEY = "cinema3d:tickets";
 const none: Ticket[] = [];
 let raw: string | null = null;
 let cache = none;
@@ -34,6 +44,7 @@ function read(): Ticket[] {
         ? list.filter(
             (t): t is Ticket =>
               typeof t?.code === "string" &&
+              typeof t.film === "object" &&
               Array.isArray(t.seats) &&
               typeof t.day === "string",
           )
@@ -74,5 +85,5 @@ export const useTickets = (): Ticket[] | undefined =>
 /** Easy to read out loud on the phone: no 0, O, 1 or I. */
 export function newCode() {
   const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  return `ML-${Array.from(crypto.getRandomValues(new Uint8Array(5)), (n) => letters[n % letters.length]).join("")}`;
+  return `C3-${Array.from(crypto.getRandomValues(new Uint8Array(5)), (n) => letters[n % letters.length]).join("")}`;
 }

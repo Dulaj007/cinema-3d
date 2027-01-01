@@ -3,9 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { picture, type Film } from "@/data/films";
-import { isOver, type Show } from "@/lib/shows";
+import { picture, type Film } from "@/lib/film";
+import { isOver, type Week } from "@/lib/shows";
 import { dayAt, dayName, length } from "@/lib/time";
+import { useWeek } from "./site";
 import { Stub, useNow } from "./time";
 
 /** Buttons for the days that can be booked. */
@@ -38,19 +39,20 @@ export function Days({
 }
 
 /** The first day with a show that has not started. */
-export const firstOpen = (week: { day: string; shows: Show[] }[], now: number) =>
+export const firstOpen = (week: Week, now: number) =>
   week.find(({ shows }) => shows.some((show) => !isOver(show, now)))?.day ?? week[0].day;
 
 export function NowShowing({
-  week,
+  week: all,
   films,
   now: server,
 }: {
-  week: { day: string; shows: Show[] }[];
+  week: Week;
   films: Film[];
   now: number;
 }) {
   const now = useNow(server);
+  const week = useWeek(all);
   const today = dayAt(now);
   const days = week.filter(({ day }) => day >= today);
   const [picked, setPicked] = useState<string>();
@@ -125,6 +127,9 @@ export function NowShowing({
           );
         })}
       </ul>
+      {!playing.length && (
+        <p className="text-soft mt-2">No films on this day yet. Try another one.</p>
+      )}
     </>
   );
 }

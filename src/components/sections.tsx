@@ -1,11 +1,9 @@
-import { ArrowRight, MapPin, MessageCircle, Phone } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { PRICES, cinema, rupees } from "@/data/cinema";
-import { picture, type Film } from "@/data/films";
+import { picture, type Film } from "@/lib/film";
 import { monthDay, weekday } from "@/lib/time";
-import { Hills } from "./hills";
 
 export function Heading({
   title,
@@ -42,42 +40,6 @@ export function Heading({
   );
 }
 
-const tickets = [
-  { name: "Adult", price: PRICES.adult, note: "Rows C to K" },
-  { name: "Child", price: PRICES.child, note: "Rows C to K" },
-  { name: "Couple box", price: PRICES.box, note: "For two, rows A and B" },
-];
-
-/** Three kinds of tickets, and nothing else to work out. */
-export function Prices() {
-  return (
-    <ul className="mt-8 grid gap-3 md:mt-10 md:grid-cols-3 md:gap-5">
-      {tickets.map(({ name, price, note }, i) => (
-        <li
-          key={name}
-          className="flex items-center justify-between gap-4 rounded-2xl p-5 md:block md:p-8"
-          style={{
-            background: [
-              "linear-gradient(120deg,#ffb765,#ff7f4d)",
-              "linear-gradient(120deg,#ff7f61,#e8386a)",
-              "linear-gradient(120deg,#c22a63,#6f1a55)",
-            ][i],
-            color: i < 2 ? "#240a08" : "#fff",
-          }}
-        >
-          <div>
-            <h3 className="text-2xl md:text-3xl">{name}</h3>
-            <p className="mt-1 text-[15px] opacity-85">{note}</p>
-          </div>
-          <p className="font-display text-[2rem] font-extrabold tracking-tight whitespace-nowrap tabular-nums md:mt-14 md:text-5xl">
-            {rupees(price)}
-          </p>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /** Films that open later, soonest first. */
 export function Coming({ films }: { films: Film[] }) {
   return (
@@ -109,27 +71,5 @@ export function Coming({ films }: { films: Film[] }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-export function GettingHere({ as }: { as?: "h1" | "h2" }) {
-  return (
-    <div className="relative isolate overflow-hidden rounded-3xl bg-[#1d1323] px-5 pt-9 pb-40 md:px-12 md:pt-14 md:pb-52">
-      <Hills className="bottom-0 -z-10 h-64 md:h-96" />
-      <Heading as={as} title={`Find us in ${cinema.town}.`}>
-        {cinema.address[0]}. The map takes you to the door.
-      </Heading>
-      <div className="mt-7 flex flex-wrap gap-2.5">
-        <a href={cinema.directions} className="cta">
-          <MapPin className="size-5" aria-hidden /> Directions
-        </a>
-        <a href={cinema.phone.href} className="ghost">
-          <Phone className="size-[18px]" aria-hidden /> {cinema.phone.label}
-        </a>
-        <a href={cinema.whatsapp} className="ghost">
-          <MessageCircle className="size-[18px]" aria-hidden /> WhatsApp group
-        </a>
-      </div>
-    </div>
   );
 }

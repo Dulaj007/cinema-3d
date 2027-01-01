@@ -3,31 +3,33 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Fresh } from "@/components/fresh";
+import { JsonLd } from "@/components/json-ld";
 import { FilmTimes, Remember } from "@/components/timetable";
-import { PREVIEW, PRICES, SITE_URL, cinema } from "@/data/cinema";
-import { filmBySlug, films, picture, type Film } from "@/data/films";
-import { JsonLd } from "@/lib/seo";
-import { programme, startsAt, type Show } from "@/lib/shows";
+import { picture, type Film } from "@/lib/film";
+import { startsAt, type Show, type Week } from "@/lib/shows";
 import { length, monthDay, rightNow, weekday } from "@/lib/time";
+import { getFilm, getFilms, getWeek } from "@/server/programme";
+import { getSite } from "@/server/site";
+import { SITE_URL } from "@/server/url";
 
 type Props = { params: Promise<{ slug: string }> };
 
 export const revalidate = 600;
-export const dynamicParams = false;
-export const generateStaticParams = () => films.map(({ slug }) => ({ slug }));
+export const generateStaticParams = async () =>
+  (await getFilms()).map(({ slug }) => ({ slug }));
 
 async function load({ params }: Props): Promise<Film> {
-  return filmBySlug((await params).slug) ?? notFound();
+  return (await getFilm((await params).slug)) ?? notFound();
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const film = await load(props);
-  const description = `${film.title} at ${cinema.name} in ${cinema.town}. ${film.story}`;
+  const { name } = await getSite();
+  const description = `${film.title} at ${name.name}. ${film.story}`.slice(0, 300);
   const images = [
     {
-      url: `/films/${film.slug}/og.jpg`,
-      width: 1200,
-      height: 630,
+      url: film.og || picture(film, "wide"),
+      ...(film.og && { width: 1200, height: 630 }),
       alt: `${film.title} on the screen, seen from a seat in the middle of the hall`,
     },
   ];
@@ -37,8 +39,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     alternates: { canonical: `/movies/${film.slug}` },
     openGraph: {
       type: "website",
-      siteName: cinema.name,
-      title: `${film.title} at ${cinema.short}`,
+      siteName: name.name,
+      title: `${film.title} at ${name.name}`,
       description: film.line,
       images,
     },
@@ -46,11 +48,11 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 /** What search engines may know: the film, and its shows once they are real. */
-function facts(film: Film, shows: Show[]) {
+function facts(film: Film, shows: Show[], sample: boolean) {
   const movie = {
     "@type": "Movie",
     name: film.title,
-    image: `${SITE_URL}${picture(film, "poster")}`,
+    image: new URL(picture(film, "poster"), SITE_URL).href,
     description: film.story,
     dateCreated: film.release,
     genre: film.genres,
@@ -58,21 +60,19 @@ function facts(film: Film, shows: Show[]) {
     actor: film.cast.map((name) => ({ "@type": "Person", name })),
     ...(film.runtime && { duration: `PT${film.runtime}M` }),
   };
-  if (PREVIEW) return { "@context": "https://schema.org", ...movie };
+  if (sample) return { "@context": "https://schema.org", ...movie };
   return {
     "@context": "https://schema.org",
     "@graph": shows.map((show) => ({
       "@type": "ScreeningEvent",
       name: film.title,
       startDate: new Date(startsAt(show)).toISOString(),
-      endDate: new Date(startsAt(show) + film.runtime! * 60_000).toISOString(),
+      endDate: new Date(startsAt(show) + (film.runtime ?? 120) * 60_000).toISOString(),
       inLanguage: show.language,
-      location: { "@id": `${SITE_URL}/#cinema` },
+      location: { "@id": `${SITE_URL}/#${show.cinema}` },
       workPresented: movie,
       offers: {
         "@type": "Offer",
-        price: PRICES.adult,
-        priceCurrency: "LKR",
         url: `${SITE_URL}/book/${show.id}`,
       },
     })),
@@ -82,21 +82,21 @@ function facts(film: Film, shows: Show[]) {
 export default async function Page(props: Props) {
   const film = await load(props);
   const now = rightNow();
-  const week = programme(now);
+  const [{ state }, week] = await Promise.all([getSite(), getWeek(now)]);
   const shows = week
     .flatMap((entry) => entry.shows)
     .filter((show) => show.film === film.slug);
   const details = [
     ["Languages", film.languages.join(", ")],
     ["Length", film.runtime ? length(film.runtime) : "Not announced yet"],
-    ["Rating", film.rating ?? "Not announced yet"],
+    ["Rating", film.rating || "Not announced yet"],
     [film.director.includes(",") ? "Directors" : "Director", film.director],
     ["With", film.cast.join(", ")],
   ];
   return (
     <div style={{ "--accent": film.accent } as React.CSSProperties}>
       <Fresh built={now} />
-      <JsonLd data={facts(film, shows)} />
+      <JsonLd data={facts(film, shows, state.sample)} />
       <div className="relative -mt-[4.25rem] h-[46svh] max-h-[34rem] min-h-72 overflow-hidden md:h-[68svh] md:max-h-[42rem]">
         <Image
           src={picture(film, "wide")}
@@ -147,19 +147,21 @@ export default async function Page(props: Props) {
             </div>
           </aside>
         </div>
-        <figure className="mt-16 overflow-hidden rounded-2xl md:mt-24 md:rounded-3xl">
-          <Image
-            src={picture(film, "seat")}
-            alt={`${film.title} on the screen of the hall`}
-            width={1200}
-            height={630}
-            sizes="(max-width: 1280px) 100vw, 1216px"
-            className="w-full"
-          />
-          <figcaption className="bg-panel text-soft px-5 py-4">
-            Seat F12. This is what it looks like from the middle of the hall.
-          </figcaption>
-        </figure>
+        {film.seat && (
+          <figure className="mt-16 overflow-hidden rounded-2xl md:mt-24 md:rounded-3xl">
+            <Image
+              src={picture(film, "seat")}
+              alt={`${film.title} on the screen of the hall`}
+              width={1200}
+              height={630}
+              sizes="(max-width: 1280px) 100vw, 1216px"
+              className="w-full"
+            />
+            <figcaption className="bg-panel text-soft px-5 py-4">
+              This is what it looks like from the middle of the hall.
+            </figcaption>
+          </figure>
+        )}
       </div>
     </div>
   );
@@ -173,7 +175,7 @@ function Times({
 }: {
   film: Film;
   shows: Show[];
-  week: ReturnType<typeof programme>;
+  week: Week;
   now: number;
 }) {
   if (shows.length)

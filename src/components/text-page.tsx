@@ -11,3 +11,30 @@ export function TextPage({ title, children }: { title: string; children: ReactNo
     </div>
   );
 }
+
+/** Addresses in a text can be tapped. */
+export const withLinks = (text: string): ReactNode =>
+  text.split(/(https?:\/\/[^\s)]+|[\w.+-]+@[\w-]+\.[\w.]+\w)/).map((part, i) =>
+    i % 2 ? (
+      <a key={i} href={part.includes("://") ? part : `mailto:${part}`}>
+        {part.replace(/^https?:\/\//, "")}
+      </a>
+    ) : (
+      part
+    ),
+  );
+
+/** Text from the admin panel: "## " starts a heading, an empty line a new paragraph. */
+export function Words({ text }: { text: string }) {
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line, i) =>
+      line.startsWith("## ") ? (
+        <h2 key={i}>{line.slice(3)}</h2>
+      ) : (
+        <p key={i}>{withLinks(line)}</p>
+      ),
+    );
+}

@@ -1,32 +1,39 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { Booking } from "@/components/booking/booking";
-import { filmBySlug } from "@/data/films";
-import { findShow } from "@/lib/shows";
 import { clock, monthDay, rightNow, weekday } from "@/lib/time";
+import { getShow } from "@/server/programme";
 
 type Props = { params: Promise<{ id: string }> };
 
-// Built when somebody asks for a show for the first time, and kept for an hour.
-export const revalidate = 3600;
-export const generateStaticParams = () => [];
+// Somebody may have taken a seat a second ago, so this page is never kept.
+export const dynamic = "force-dynamic";
 
-async function load({ params }: Props) {
-  const show = findShow((await params).id);
-  const film = show && filmBySlug(show.film);
-  if (!show || !film) notFound();
-  return { show, film };
-}
+const load = cache(async (id: string) => {
+  const found = /^[a-z0-9-]{5,80}$/.test(id) ? await getShow(id) : undefined;
+  if (!found || found.closed) notFound();
+  return found;
+});
 
-export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { show, film } = await load(props);
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { show, film } = await load((await params).id);
   return {
     title: `Seats for ${film.title}, ${weekday(show.day)} ${monthDay(show.day)}, ${clock(show.time)}`,
     robots: { index: false },
   };
 }
 
-export default async function Page(props: Props) {
-  const { show, film } = await load(props);
-  return <Booking show={show} film={film} now={rightNow()} />;
+export default async function Page({ params }: Props) {
+  const { show, film, hall, prices, taken } = await load((await params).id);
+  return (
+    <Booking
+      show={show}
+      film={film}
+      hall={hall}
+      prices={prices}
+      sold={taken}
+      now={rightNow()}
+    />
+  );
 }

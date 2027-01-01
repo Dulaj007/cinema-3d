@@ -1,4 +1,8 @@
-/** Projector light that sinks into the mist: the sign of the cinema, drawn as one shape. */
+"use client";
+
+import { useCinema, useSite } from "./site";
+
+/** Projector light that sinks into the mist: the sign of the site, drawn as one shape. */
 export function Mark({ className, id = "mark" }: { className?: string; id?: string }) {
   return (
     <svg viewBox="0 0 32 32" aria-hidden className={className}>
@@ -23,18 +27,28 @@ export function Mark({ className, id = "mark" }: { className?: string; id?: stri
   );
 }
 
+/** Sign, name, and the town of the chosen cinema. The last word of the name is quieter. */
 export function Logo({ id, large }: { id?: string; large?: boolean }) {
+  const { name, logo } = useSite();
+  const { town } = useCinema();
+  const words = name.split(" ");
+  const last = words.length > 1 ? words.pop() : "";
   return (
     <span className={`inline-flex items-center ${large ? "gap-3" : "gap-2.5"}`}>
-      <Mark id={id} className={large ? "size-11" : "size-8"} />
+      {logo ? (
+        // eslint-disable-next-line @next/next/no-img-element -- small, and made to size already
+        <img src={logo} alt="" className={large ? "h-11" : "h-8"} />
+      ) : (
+        <Mark id={id} className={large ? "size-11" : "size-8"} />
+      )}
       <span className="font-display leading-none font-bold tracking-tight">
         <span className={large ? "text-2xl" : "text-lg"}>
-          Misty <span className="text-soft font-medium">Lite</span>
+          {words.join(" ")} <span className="text-soft font-medium">{last}</span>
         </span>
         <span
           className={`text-faint block font-sans font-medium tracking-normal ${large ? "mt-1.5 text-[13px]" : "mt-1 text-[11px]"}`}
         >
-          Nawalapitiya
+          {town}
         </span>
       </span>
     </span>

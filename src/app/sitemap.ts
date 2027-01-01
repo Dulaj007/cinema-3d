@@ -1,15 +1,18 @@
 import type { MetadataRoute } from "next";
-import { PREVIEW, SITE_URL } from "@/data/cinema";
-import { films, picture } from "@/data/films";
+import { picture } from "@/lib/film";
+import { getFilms } from "@/server/programme";
+import { getSite } from "@/server/site";
+import { SITE_URL } from "@/server/url";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [{ state }, films] = await Promise.all([getSite(), getFilms()]);
   const pages = [
     "",
     "/movies",
     "/hall",
     "/visit",
     "/help",
-    ...(PREVIEW ? [] : ["/schedule"]),
+    ...(state.sample ? [] : ["/schedule"]),
   ];
   return [
     ...pages.map((path) => ({
@@ -19,7 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...films.map((film) => ({
       url: `${SITE_URL}/movies/${film.slug}`,
       changeFrequency: "daily" as const,
-      images: [`${SITE_URL}${picture(film, "poster")}`],
+      images: [new URL(picture(film, "poster"), SITE_URL).href],
     })),
   ];
 }

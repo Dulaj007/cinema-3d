@@ -1,12 +1,13 @@
 import type { MetadataRoute } from "next";
-import { cinema } from "@/data/cinema";
+import { getSite } from "@/server/site";
 
 /** For people who put the cinema on their home screen. */
-export default function manifest(): MetadataRoute.Manifest {
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const { name, search } = await getSite();
   return {
-    name: `${cinema.short} Cinema ${cinema.town}`,
-    short_name: cinema.short,
-    description: `Times, seats and tickets for ${cinema.name}.`,
+    name: name.name,
+    short_name: name.name,
+    description: search.description,
     start_url: "/",
     display: "standalone",
     background_color: "#0c0a0f",
