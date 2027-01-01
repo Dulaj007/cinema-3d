@@ -6,12 +6,24 @@ import { cinemas, halls, settings } from "@/db/schema";
 import { layoutOf } from "@/hall/layout";
 import type { Cinema } from "@/lib/cinema";
 import { complete, type Site } from "@/lib/site";
+import { changed } from "./changed";
 
 /** Name, texts and rules of the site. Asked once for every page. */
 export const getSite = cache(async (): Promise<Site> => {
   const rows = await (await db()).select().from(settings);
   return complete(Object.fromEntries(rows.map(({ key, value }) => [key, value])));
 });
+
+/** Changes one part of it, from the admin panel. */
+export async function keep<Part extends keyof Site>(part: Part, value: Site[Part]) {
+  await (
+    await db()
+  )
+    .insert(settings)
+    .values({ key: part, value })
+    .onConflictDoUpdate({ target: settings.key, set: { value } });
+  changed();
+}
 
 /** Cinemas that visitors can choose, each with its halls. */
 export const getCinemas = cache(async (): Promise<Cinema[]> => {

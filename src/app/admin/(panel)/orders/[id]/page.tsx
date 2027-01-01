@@ -48,9 +48,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     ],
     ["Came in", order.used && moment(order.used)],
     [
-      "Food",
-      food &&
-        (order.served ? `Handed out, ${moment(order.served)}` : "Not handed out yet"),
+      "Snacks",
+      food && (order.served ? `Served, ${moment(order.served)}` : "Not served yet"),
     ],
   ];
   return (
@@ -118,7 +117,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   action={changeOrder}
                   values={{ ...values, do: order.served ? "unserved" : "served" }}
                 >
-                  {order.served ? "The food is still here" : "Food handed out"}
+                  {order.served ? "Not served after all" : "Snacks served"}
                 </Do>
               )}
               {order.used && (

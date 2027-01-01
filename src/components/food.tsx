@@ -10,41 +10,36 @@ import { dayAt } from "@/lib/time";
 import { useCinema } from "./site";
 import { useNow } from "./time";
 
-/** Food and offers on the front page. What it costs is on the page behind it. */
+/** Snacks and offers on the front page. What it costs is on the page behind it. */
 export function FoodTeaser({ menu, offers }: { menu: Food[]; offers: Offer[] }) {
   const { id } = useCinema();
   const foods = menuOf(menu, id).filter(({ picture }) => picture);
-  const [first] = menuOf(offers, id).filter(({ picture }) => picture);
-  const shown = foods.slice(0, first ? 6 : 8);
+  const special = menuOf(offers, id).filter(({ picture }) => picture);
+  if (!foods.length)
+    return (
+      <ul
+        className={`mt-8 grid gap-4 md:mt-10 md:gap-5 ${["", "", "md:grid-cols-2", "md:grid-cols-3"][Math.min(special.length, 3)]}`}
+      >
+        {special.slice(0, 3).map((offer) => (
+          <li key={offer.id} className="grid">
+            <OfferLink
+              offer={offer}
+              shape={special.length > 1 ? "aspect-[5/4]" : "aspect-[5/4] md:aspect-[3/1]"}
+            />
+          </li>
+        ))}
+      </ul>
+    );
+  const [first] = special;
   return (
     <div className={`mt-8 grid gap-4 md:mt-10 md:gap-5 ${first ? "lg:grid-cols-2" : ""}`}>
       {first && (
-        <Link
-          href="/food"
-          className="group relative flex aspect-[5/4] items-end overflow-hidden rounded-3xl p-6 sm:aspect-video md:p-8 lg:aspect-auto"
-        >
-          <Image
-            src={first.picture}
-            alt=""
-            fill
-            sizes="(max-width: 1023px) 100vw, 600px"
-            className="ease-soft object-cover transition-transform duration-700 group-hover:scale-[1.035]"
-          />
-          <span className="absolute inset-0 bg-gradient-to-t from-[#150c14f2] via-[#150c1466] via-45% to-[#150c1400]" />
-          <span className="relative max-w-md">
-            <span className="font-display block text-4xl leading-none font-bold md:text-5xl">
-              {first.title}
-            </span>
-            <span className="text-soft mt-2.5 block text-[17px] leading-snug">
-              {first.text}
-            </span>
-          </span>
-        </Link>
+        <OfferLink offer={first} shape="aspect-[5/4] sm:aspect-video lg:aspect-auto" />
       )}
       <ul
         className={`rail md:mx-0 md:grid md:gap-5 md:overflow-visible md:px-0 ${first ? "md:grid-cols-3" : "md:grid-cols-4"}`}
       >
-        {shown.map(({ id, name, picture }) => (
+        {foods.slice(0, first ? 6 : 8).map(({ id, name, picture }) => (
           <li key={id} className="w-40 md:w-auto">
             <Link href="/food" className="group block">
               <span className="relative block aspect-square overflow-hidden rounded-2xl">
@@ -65,6 +60,30 @@ export function FoodTeaser({ menu, offers }: { menu: Food[]; offers: Offer[] }) 
   );
 }
 
+const OfferLink = ({ offer, shape }: { offer: Offer; shape: string }) => (
+  <Link
+    href="/food"
+    className={`group relative flex items-end overflow-hidden rounded-3xl p-6 md:p-8 ${shape}`}
+  >
+    <Image
+      src={offer.picture}
+      alt=""
+      fill
+      sizes="(max-width: 1023px) 100vw, 600px"
+      className="ease-soft object-cover transition-transform duration-700 group-hover:scale-[1.035]"
+    />
+    <span className="absolute inset-0 bg-gradient-to-t from-[#150c14f2] via-[#150c1466] via-45% to-[#150c1400]" />
+    <span className="relative max-w-md">
+      <span className="font-display block text-4xl leading-none font-bold md:text-5xl">
+        {offer.title}
+      </span>
+      <span className="text-soft mt-2.5 block text-[17px] leading-snug">
+        {offer.text}
+      </span>
+    </span>
+  </Link>
+);
+
 /** All offers, and the menu of the chosen cinema. */
 export function FoodList({
   menu,
@@ -80,7 +99,7 @@ export function FoodList({
   const running = menuOf(offers, id).filter(({ last }) => !last || last >= today);
   const kinds = kindsOf(menuOf(menu, id));
   if (!running.length && !kinds.length)
-    return <p className="text-soft mt-10">There is no food on the site for {short}.</p>;
+    return <p className="text-soft mt-10">Nothing here for {short} yet.</p>;
   return (
     <>
       {running.length > 0 && (

@@ -1,3 +1,20 @@
+/** Ways to get what was ordered, in the words of the admin, of the site and of the ticket. */
+export const SERVING = {
+  counter: {
+    label: "They pick it up at the counter",
+    text: "Pick it up at the counter. No need to wait in line to pay.",
+    ticket: "At the counter, with this code.",
+  },
+  seat: {
+    label: "We bring it to their seat",
+    text: "We bring it to your seat. No need to wait in line.",
+    ticket: "We bring it to your seat.",
+  },
+};
+
+/** What visitors read about it: the words of the cinema, or ours. */
+export const servingText = ({ text, way }: Site["food"]) => text || SERVING[way].text;
+
 /** Everything about the site that the owner can change without touching code. */
 export interface Site {
   name: {
@@ -42,6 +59,18 @@ export interface Site {
     privacy: string;
     terms: string;
   };
+  food: {
+    /** Not every cinema sells something to eat. Switched off, nobody hears about it. */
+    on: boolean;
+    /** What this cinema calls it. */
+    name: string;
+    /** How it gets to the visitors. */
+    way: keyof typeof SERVING;
+    /** Above the menu when people book. */
+    title: string;
+    /** Below the title. Empty: what fits to the way. */
+    text: string;
+  };
   sales: {
     /** Visitors may reserve seats on the site and pay when they come. */
     counter: boolean;
@@ -83,7 +112,7 @@ export const DEFAULTS: Site = {
     hallText:
       "Every hall is here in its real size. Before you book you see the screen the way you will on the night.",
     foodTitle: "Get the popcorn.",
-    foodText: "Order it with your seats and pick it up at the counter.",
+    foodText: "",
     soonTitle: "Save the date.",
     soonText: "",
     visitTitle: "Find us.",
@@ -102,9 +131,6 @@ On the phone that you booked with, under “My tickets”. Show the code at the 
 Do I need an account?
 No. If you sign in with Google, your tickets and saved films are on all your phones.
 
-Where do I get my popcorn?
-At the counter, before the film. Show the same code as at the entrance.
-
 Can I change or cancel?
 Please call the cinema. We need the code of your ticket.
 
@@ -117,7 +143,7 @@ Some things have to be kept so that the site works: your tickets, the films that
 If you say yes, we also count which films you open and how far you get when you book: time, seats, payment, ticket. For that your browser keeps a random number. It is not connected with your name, your profile or your tickets. We look at sums only, and everything is deleted after 13 months at the latest. Say no, and nothing is counted. You can change your answer at the bottom of every page under “Cookies”, and then what was counted of you is deleted.
 
 ## Your tickets
-When you book, we keep the film, the seats, the food, the price, your name, your phone number and your email address, so that the cinema can find your ticket and reach you when something changes. After two years only the seats, the food and the price are left. A copy of the ticket is saved on your phone, and you can remove it there under “My tickets”.
+When you book, we keep the film, the seats, the snacks, the price, your name, your phone number and your email address, so that the cinema can find your ticket and reach you when something changes. After two years only the seats, the snacks and the price are left. A copy of the ticket is saved on your phone, and you can remove it there under “My tickets”.
 
 ## Your profile
 You only need one if you want to. When you sign in with Google, they tell us your name, your email address and the address of your picture, and nothing else. We keep these with your tickets and the films that you save, so that they are on all your phones. You can delete your profile at any time at the bottom of its page. Without signing in, all of that stays on your phone.
@@ -138,6 +164,13 @@ The model follows the real hall as closely as its plan allows. Colours, light an
 
 ## Films and pictures
 Titles, posters and stills belong to their studios and distributors. Some of the pictures and facts come from The Movie Database (TMDB). This product uses the TMDB API but is not endorsed or certified by TMDB.`,
+  },
+  food: {
+    on: true,
+    name: "Snacks & drinks",
+    way: "counter",
+    title: "Something to eat or drink?",
+    text: "",
   },
   sales: {
     counter: true,

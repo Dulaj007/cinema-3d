@@ -177,7 +177,7 @@ export default async function Page({
               [
                 ["now", "Films that are on"],
                 ["hall", "The hall in 3D"],
-                ["food", "Food and offers"],
+                ["food", "Snacks and offers"],
                 ["soon", "Coming soon"],
                 ["visit", "The way to the cinema"],
               ] as const
@@ -197,6 +197,11 @@ export default async function Page({
                   defaultValue={home[`${key}Text`]}
                   maxLength={300}
                   rows={2}
+                  hint={
+                    key === "food"
+                      ? "Empty: the same message as when people book, see Snacks."
+                      : undefined
+                  }
                 />
               </fieldset>
             ))}

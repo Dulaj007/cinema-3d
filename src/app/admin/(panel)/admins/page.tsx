@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Admins" };
 
 const roles: Record<Role, { name: string; text: string }> = {
   owner: { name: "Owner", text: "Everything, also admins and payments" },
-  manager: { name: "Manager", text: "Films, times, food, offers and orders" },
+  manager: { name: "Manager", text: "Films, times, snacks, offers and orders" },
   door: { name: "Door", text: "Checks tickets at the entrance, nothing else" },
 };
 

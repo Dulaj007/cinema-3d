@@ -70,7 +70,7 @@ export function Booking({
   sold: string[];
   /** Ways to pay. Empty: this show is not sold on the site. */
   ways: Way[];
-  /** What the counter of this cinema sells. */
+  /** What people can add to their seats. */
   menu: Food[];
   /** Offers that count by themselves on this day. */
   offers: Offer[];

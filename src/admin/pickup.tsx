@@ -10,8 +10,15 @@ import { clock, timeAt } from "@/lib/time";
 import type { FoodOrder } from "@/server/door";
 import { Badge, Nothing } from "./parts";
 
-/** The list at the counter. It looks for new orders by itself. */
-export function Pickup({ orders }: { orders: FoodOrder[] }) {
+/** What people have ordered. It looks for new orders by itself. */
+export function Pickup({
+  orders,
+  toSeat,
+}: {
+  orders: FoodOrder[];
+  /** Somebody brings it, so the seats matter most. */
+  toSeat?: boolean;
+}) {
   const router = useRouter();
   const [text, setText] = useState("");
   const [busy, start] = useTransition();
@@ -25,11 +32,12 @@ export function Pickup({ orders }: { orders: FoodOrder[] }) {
   // A scanner at the counter types the whole code, and people say their name.
   const code = codeIn(text);
   const words = text.trim().toLowerCase();
-  const fits = ({ code: own, name }: FoodOrder) =>
+  const fits = ({ code: own, name, seats }: FoodOrder) =>
     !words ||
     own === code ||
     own.toLowerCase().includes(words) ||
-    name.toLowerCase().includes(words);
+    name.toLowerCase().includes(words) ||
+    (toSeat && seats.toLowerCase().includes(words));
   const open = orders.filter((order) => !order.served && fits(order));
   const done = orders
     .filter((order) => order.served && fits(order))
@@ -78,6 +86,9 @@ export function Pickup({ orders }: { orders: FoodOrder[] }) {
                     </li>
                   ))}
                 </ul>
+                {toSeat && (
+                  <p className="font-display mb-1 text-xl font-bold">{order.seats}</p>
+                )}
                 <p className="text-soft mb-3 truncate text-[15px]">
                   {[order.code, order.name].filter(Boolean).join(", ")}
                 </p>
@@ -88,18 +99,18 @@ export function Pickup({ orders }: { orders: FoodOrder[] }) {
                   className="cta w-full disabled:opacity-50"
                 >
                   <Check className="size-5" aria-hidden />
-                  {order.due ? "Pay first" : "Handed out"}
+                  {order.due ? "Pay first" : "Served"}
                 </button>
               </li>
             ))}
           </ul>
         ) : (
-          <Nothing>{words ? "No open order fits." : "Nothing to hand out."}</Nothing>
+          <Nothing>{words ? "No open order fits." : "Nothing to serve."}</Nothing>
         )}
       </div>
       {done.length > 0 && (
         <section>
-          <h2 className="text-2xl">Handed out</h2>
+          <h2 className="text-2xl">Served</h2>
           <ul className="bg-panel divide-line mt-3 divide-y rounded-2xl">
             {done.map((order) => (
               <li
@@ -115,7 +126,7 @@ export function Pickup({ orders }: { orders: FoodOrder[] }) {
                 <button
                   type="button"
                   disabled={busy}
-                  aria-label={`${order.code} was not handed out`}
+                  aria-label={`${order.code} was not served`}
                   onClick={() => start(() => serve(order.code, false))}
                   className="text-soft hover:text-text grid size-11 shrink-0 place-content-center"
                 >

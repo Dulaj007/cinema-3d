@@ -224,4 +224,7 @@ export const migrations: readonly string[] = [
   );
   create index visits_visitor on visits (visitor);
   `,
+  `
+  alter table foods add column asked boolean not null default true;
+  `,
 ];

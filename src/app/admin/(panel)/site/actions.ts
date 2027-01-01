@@ -3,22 +3,11 @@
 import { isEmail, reader, type State } from "@/admin/state";
 import { and, eq, inArray, notInArray } from "drizzle-orm";
 import { db } from "@/db";
-import { cinemas, films, foods, halls, offers, settings, shows } from "@/db/schema";
-import { links, questions, type Site } from "@/lib/site";
-import { changed } from "@/server/changed";
+import { cinemas, films, foods, halls, offers, shows } from "@/db/schema";
+import { links, questions } from "@/lib/site";
 import { readPicture, savePreview, saveSign } from "@/server/pictures";
 import { note, requireAdmin } from "@/server/sessions";
-import { getSite } from "@/server/site";
-
-async function keep<Part extends keyof Site>(part: Part, value: Site[Part]) {
-  await (
-    await db()
-  )
-    .insert(settings)
-    .values({ key: part, value })
-    .onConflictDoUpdate({ target: settings.key, set: { value } });
-  changed();
-}
+import { getSite, keep } from "@/server/site";
 
 const wrongPicture = "This file cannot be read as a picture. Please try another one.";
 

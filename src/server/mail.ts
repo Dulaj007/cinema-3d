@@ -22,7 +22,10 @@ export async function mailTicket(
   moved = false,
 ) {
   if (!canMail() || !order.email) return false;
-  const { name } = (await getSite()).name;
+  const {
+    name: { name },
+    food: { way },
+  } = await getSite();
   const starts = show.starts.getTime();
   const day = dayAt(starts);
   const gone = order.status !== "paid" && order.status !== "booked";
@@ -31,7 +34,13 @@ export async function mailTicket(
     `${weekday(day)} ${monthDay(day)}, ${clock(timeAt(starts))}`,
     `${cinema.name}, ${hall.name}`,
     `Seats ${seatNames(order.seats.map((id) => ({ id })))}`,
-    ...(food ? [`${food}, at the counter with this ticket`] : []),
+    ...(food
+      ? [
+          way === "seat"
+            ? `${food}, brought to your seat`
+            : `${food}, at the counter with this ticket`,
+        ]
+      : []),
     `${rupees(order.total)}${order.status === "booked" ? ", to pay at the counter" : ""}`,
     `Ticket ${order.id}`,
   ];

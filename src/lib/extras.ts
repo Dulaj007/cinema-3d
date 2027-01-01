@@ -5,7 +5,7 @@ import { monthDay, weekdayNumber } from "./time";
 /** Food and drinks for one order. */
 export const MOST_FOOD = 20;
 
-/** Something that the counter sells. */
+/** Something to eat or to drink. */
 export interface Food {
   id: string;
   name: string;
@@ -15,6 +15,8 @@ export interface Food {
   picture: string;
   /** Empty: every cinema has it. */
   cinemas: string[];
+  /** People are asked about it when they book. Otherwise it is only on the page of the menu. */
+  asked: boolean;
 }
 
 export interface Offer {
@@ -173,11 +175,11 @@ export function priced(
     : { lines, total: sum };
 }
 
-/** "20% off tickets", "Rs. 500 off food". Empty when an offer is only words. */
+/** "20% off tickets", "Rs. 500 off snacks". Empty when an offer is only words. */
 export const cutName = ({ cut, value, target }: Offer) =>
   cut === "none"
     ? ""
-    : `${cut === "percent" ? `${value}%` : rupees(value)} off${target === "all" ? "" : ` ${target}`}`;
+    : `${cut === "percent" ? `${value}%` : rupees(value)} off${{ all: "", tickets: " tickets", food: " snacks" }[target]}`;
 
 /** What is ordered to eat, without prices: "2 Salted popcorn, 1 Cola". */
 export const foodNames = (lines: Line[]) =>

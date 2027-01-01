@@ -9,7 +9,7 @@ import { cinemas, foods } from "@/db/schema";
 import { requireAdmin } from "@/server/sessions";
 import { removeFood } from "../actions";
 
-export const metadata: Metadata = { title: "Food" };
+export const metadata: Metadata = { title: "Snacks" };
 
 /** /admin/food/new starts a new one. */
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {

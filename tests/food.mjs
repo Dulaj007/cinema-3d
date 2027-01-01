@@ -102,7 +102,7 @@ describe("food", { timeout: 300_000 }, () => {
     await desk.getByLabel("Price in rupees").fill("900");
     await desk.getByLabel("Heading").fill("Hot");
     await press(desk, "Put it on the menu");
-    await title(desk, "Food");
+    await title(desk, "Snacks & drinks");
     const nachos = desk.locator("li", { hasText: "Nachos" });
     await press(nachos, "Mark sold out");
     await said("Nobody can order it now.");
@@ -110,7 +110,7 @@ describe("food", { timeout: 300_000 }, () => {
     await desk.goto(`${site}/admin/offers/new`);
     await desk.getByLabel("Title").fill("Hot evening");
     await desk.getByLabel("Per cent").fill("50");
-    await desk.getByLabel("Off", { exact: true }).selectOption("Food");
+    await desk.getByLabel("Off", { exact: true }).selectOption("Snacks and drinks");
     await desk.getByLabel("Who knows it").selectOption("secret");
     await press(desk, "Add the offer");
     await desk.getByText("Nobody could find this offer. It needs a code.").waitFor();
@@ -134,17 +134,77 @@ describe("food", { timeout: 300_000 }, () => {
     await leave();
   });
 
-  it("is handed out once it is paid", async () => {
+  it("is served once it is paid", async () => {
     // The list is about today, and these films are later. The order itself has the button too.
     await desk.goto(`${site}/admin/pickup`);
-    await desk.getByText("Nothing to hand out.").waitFor();
+    await desk.getByText("Nothing to serve.").waitFor();
     await desk.goto(`${site}/admin/orders?status=paid`);
     await desk.getByRole("link", { name: /Nimal/ }).click();
-    await desk.getByText("Not handed out yet").waitFor();
-    await press(desk, "Food handed out");
-    await said("Handed out.");
-    await press(desk, "The food is still here");
-    await said("Not handed out yet.");
+    await desk.getByText("Not served yet").waitFor();
+    await press(desk, "Snacks served");
+    await said("Served.");
+    await press(desk, "Not served after all");
+    await said("Not served yet.");
     assert.deepEqual(problems, []);
+  });
+
+  it("is called and served the way the cinema wants", async () => {
+    await desk.goto(`${site}/admin/food`);
+    await desk.getByLabel("What you call it").fill("Food & beverages");
+    await desk.getByLabel("How people get it").selectOption("We bring it to their seat");
+    await desk.getByLabel("Question when they book").fill("Hungry?");
+    await press(desk, "Save");
+    await said("Saved.");
+    // Caramel popcorn stays on the menu, but nobody is asked about it.
+    await desk.getByRole("link", { name: /Caramel popcorn/ }).click();
+    await desk.getByLabel("Offer it while people book").uncheck();
+    await press(desk, "Save");
+    await said("Saved.");
+
+    const { page, leave } = await visitor();
+    await title(page, "Hungry?");
+    await page.getByText("We bring it to your seat. No need to wait in line.").waitFor();
+    await page.getByRole("button", { name: "Add Salted popcorn" }).waitFor();
+    assert.equal(
+      await page.getByRole("button", { name: "Add Caramel popcorn" }).count(),
+      0,
+    );
+    await press(page, "Add Cola");
+    await page.getByText("At the counter", { exact: true }).click();
+    await press(page, "Reserve my seats");
+    await page.getByText("We bring it to your seat.", { exact: true }).waitFor();
+    await page.goto(`${site}/food`);
+    await title(page, "Caramel popcorn");
+    await leave();
+
+    await desk.goto(`${site}/admin/food`);
+    await desk.getByLabel("Message below it").fill("Our team comes to you in the break.");
+    await press(desk, "Save");
+    await said("Saved.");
+    await desk.goto(`${site}/`);
+    await desk.getByText("Our team comes to you in the break.").waitFor();
+  });
+
+  it("is gone everywhere when a cinema sells none", async () => {
+    await desk.goto(`${site}/admin/food`);
+    await desk.getByLabel("This cinema sells snacks and drinks").uncheck();
+    await press(desk, "Save");
+    await said("Switched off.");
+    assert.equal(await desk.getByRole("link", { name: "To serve" }).count(), 0);
+
+    const { page, leave } = await visitor();
+    await page.getByRole("heading", { name: "Who is coming?" }).waitFor();
+    assert.equal(await page.getByText("Hungry?").count(), 0);
+    assert.equal(await page.getByText("Hot evening").count(), 0);
+    await page.goto(`${site}/`);
+    assert.equal(await page.getByText(/beverages|Get the popcorn/).count(), 0);
+    await leave();
+
+    // And back, with everything that was there before.
+    await desk.getByLabel("This cinema sells snacks and drinks").check();
+    await press(desk, "Save");
+    await said("Saved.");
+    await desk.goto(`${site}/food`);
+    await title(desk, "Salted popcorn");
   });
 });

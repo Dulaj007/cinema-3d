@@ -20,8 +20,8 @@ export interface Shared {
   sales: Site["sales"];
   /** Visitors can sign in with Google. */
   google: boolean;
-  /** There is something on the food page. */
-  food: boolean;
+  /** What food is called here, and how people get it. */
+  food: Site["food"];
   cinemas: Cinema[];
 }
 
@@ -31,7 +31,7 @@ const Context = createContext<Shared>({
   sample: false,
   sales: DEFAULTS.sales,
   google: false,
-  food: false,
+  food: DEFAULTS.food,
   cinemas: [],
 });
 

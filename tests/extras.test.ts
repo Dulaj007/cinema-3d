@@ -24,6 +24,7 @@ const food = (id: string, price: number, more: Partial<Food> = {}): Food => ({
   price,
   picture: "",
   cinemas: [],
+  asked: true,
   ...more,
 });
 const offer = (more: Partial<Offer> = {}): Offer => ({

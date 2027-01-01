@@ -63,8 +63,12 @@ describe("the phone", () => {
     const films = dialog.getByRole("heading", { level: 3 });
     await films.first().waitFor();
     assert.deepEqual(await films.allTextContents(), ["King"]);
+    // The other films of the same day, whatever is still to come today
+    const day = dialog.getByRole("button", { name: soon.name });
+    await day.tap();
     await dialog.getByRole("button", { name: "Show all movies" }).tap();
-    assert.ok((await films.count()) > 1);
+    await films.nth(1).waitFor();
+    assert.equal(await day.getAttribute("aria-pressed"), "true");
     await dialog.getByRole("button", { name: "Close" }).tap();
     await dialog.waitFor({ state: "hidden" });
     assert.deepEqual(problems, []);
