@@ -131,6 +131,8 @@ export function HallView({
   return (
     <div
       data-hall={state}
+      // The box around it rises above the bars of the page: has-data-big.
+      data-big={big || undefined}
       className={`bg-night isolate overflow-hidden ${big ? "fixed inset-0 z-[60]" : `relative ${className}`}`}
     >
       <div

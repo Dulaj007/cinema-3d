@@ -58,7 +58,7 @@ export function HallTour({ film, layout }: { film: Film; layout: Layout }) {
       className="grid gap-4 lg:grid-cols-[1.5fr_1fr] lg:gap-6"
       style={{ "--accent": film.accent } as React.CSSProperties}
     >
-      <div className="sticky top-[4.75rem] z-10 -mx-4.5 self-start md:mx-0 lg:static">
+      <div className="sticky top-[4.75rem] z-10 -mx-4.5 self-start has-data-big:z-[60] md:mx-0 lg:static">
         <HallView
           film={film}
           layout={layout}
