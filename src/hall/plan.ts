@@ -96,6 +96,42 @@ export function blank({
 export const pairsOnly = (cells: string) =>
   cells.replace(/x+/g, (run) => (run.length % 2 ? run.slice(1) + "." : run));
 
+/** Puts a seat into a row or takes it away. Couple boxes come and go as pairs. */
+function put(row: BuiltRow, n: number, sign: "x" | "."): BuiltRow {
+  const { kind, cells } = row;
+  if (n >= cells.length || cells[n] === sign) return row;
+  const change = (from: number, count: number) => ({
+    ...row,
+    cells: cells.slice(0, from) + sign.repeat(count) + cells.slice(from + count),
+  });
+  if (kind === "seat") return change(n, 1);
+  if (sign === "x") {
+    if (cells[n + 1] === ".") return change(n, 2);
+    return cells[n - 1] === "." ? change(n - 1, 2) : row;
+  }
+  let start = n;
+  while (cells[start - 1] === "x") start--;
+  return change(n - ((n - start) % 2), 2);
+}
+
+/** Draws a line from one place to another. A fast mouse only tells where it is now and then. */
+export function draw(
+  rows: BuiltRow[],
+  from: [row: number, place: number],
+  to: [row: number, place: number],
+  sign: "x" | ".",
+): BuiltRow[] {
+  const drawn = [...rows];
+  const steps = Math.max(1, Math.abs(to[0] - from[0]), Math.abs(to[1] - from[1]));
+  for (let k = 0; k <= steps; k++) {
+    const [i, n] = [0, 1].map((at) =>
+      Math.round(from[at] + ((to[at] - from[at]) * k) / steps),
+    );
+    drawn[i] = put(drawn[i], n, sign);
+  }
+  return drawn;
+}
+
 /** Reads a plan from outside. Undefined when it is not one. */
 export function readPlan(value: unknown): BuiltPlan | undefined {
   const plan = value as BuiltPlan;

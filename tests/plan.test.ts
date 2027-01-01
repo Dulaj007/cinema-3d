@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { layoutOf, viewFrom } from "@/hall/layout";
-import { LIMITS, blank, pairsOnly, readPlan, rowName, type BuiltPlan } from "@/hall/plan";
+import {
+  LIMITS,
+  blank,
+  draw,
+  pairsOnly,
+  readPlan,
+  rowName,
+  type BuiltPlan,
+  type BuiltRow,
+} from "@/hall/plan";
 import { buildLabels, buildRoom } from "@/hall/room";
 import { fragment } from "@/hall/shader";
 import { together } from "@/lib/seats";
@@ -128,5 +137,30 @@ describe("a plan from outside", () => {
   );
   it("names rows after Z too", () => {
     expect([0, 25, 26, 29].map(rowName)).toEqual(["A", "Z", "AA", "AD"]);
+  });
+});
+
+describe("the pen", () => {
+  const hall = (cells: string, kind: BuiltRow["kind"] = "seat"): BuiltRow[] =>
+    ["C", "B", "A"].map((name) => ({ name, kind, cells }));
+  const cells = (rows: BuiltRow[]) => rows.map((row) => row.cells);
+
+  it("leaves nothing out when the mouse is fast", () => {
+    expect(cells(draw(hall("xxxx"), [0, 1], [2, 1], "."))).toEqual(Array(3).fill("x.xx"));
+    expect(cells(draw(hall("...."), [0, 0], [2, 2], "x"))).toEqual([
+      "x...",
+      ".x..",
+      "..x.",
+    ]);
+  });
+  it("draws couple boxes as pairs", () => {
+    const [row] = draw(hall("xxxxxx", "box"), [0, 2], [0, 3], ".");
+    expect(row.cells).toBe("xx..xx");
+    expect(draw([row], [0, 2], [0, 3], "x")[0].cells).toBe("xxxxxx");
+  });
+  it("leaves the rows it was given alone", () => {
+    const rows = hall("xx");
+    draw(rows, [0, 0], [2, 1], ".");
+    expect(cells(rows)).toEqual(["xx", "xx", "xx"]);
   });
 });

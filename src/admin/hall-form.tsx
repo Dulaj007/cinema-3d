@@ -17,6 +17,7 @@ import { layoutOf, type Plan } from "@/hall/layout";
 import {
   LIMITS,
   blank,
+  draw,
   pairsOnly,
   readPlan,
   rowName,
@@ -33,13 +34,14 @@ export function HallForm({ hall, film }: { hall: HallRow; film?: Film }) {
   const [shown, setShown] = useState<Plan>(hall.plan);
   // The walls go up again with every change, so this waits until the hand rests.
   useEffect(() => {
-    if (plan === shown) return;
     const timer = setTimeout(() => {
       const good = plan.model === "measured" ? plan : readPlan(plan);
-      if (good) setShown(good);
+      // The same plan stays the same object, or the hall would be built again for nothing.
+      if (good)
+        setShown((old) => (JSON.stringify(old) === JSON.stringify(good) ? old : good));
     }, 700);
     return () => clearTimeout(timer);
-  }, [plan, shown]);
+  }, [plan]);
   const layout = layoutOf(shown);
 
   return (
@@ -433,8 +435,12 @@ function Grid({
   onChange: (i: number, row: Partial<BuiltRow>) => void;
   onRows: (rows: BuiltRow[]) => void;
 }) {
-  /** What the mouse draws while its button is down. */
-  const pen = useRef<"x" | "." | null>(null);
+  /** What the mouse draws while its button is down, where it was last, and the rows so far. */
+  const pen = useRef<{
+    sign: "x" | ".";
+    at: [number, number];
+    rows: BuiltRow[];
+  } | null>(null);
   useEffect(() => {
     const stop = () => (pen.current = null);
     addEventListener("pointerup", stop);
@@ -452,23 +458,11 @@ function Grid({
     [rows, first],
   );
 
-  const paint = (i: number, n: number, sign: "x" | ".") => {
-    const { kind, cells } = rows[i];
-    if (cells[n] === sign) return;
-    const put = (from: number, count: number) =>
-      onChange(i, {
-        cells: cells.slice(0, from) + sign.repeat(count) + cells.slice(from + count),
-      });
-    if (kind === "seat") return put(n, 1);
-    // Couple boxes come and go as pairs.
-    if (sign === "x") {
-      if (cells[n + 1] === ".") put(n, 2);
-      else if (cells[n - 1] === ".") put(n - 1, 2);
-      return;
-    }
-    let start = n;
-    while (cells[start - 1] === "x") start--;
-    put(n - ((n - start) % 2), 2);
+  const pull = (i: number, n: number) => {
+    if (!pen.current) return;
+    const { sign, at, rows } = pen.current;
+    pen.current = { sign, at: [i, n], rows: draw(rows, at, [i, n], sign) };
+    onRows(pen.current.rows);
   };
 
   return (
@@ -512,14 +506,14 @@ function Grid({
                   onPointerDown={(event) => {
                     if (event.pointerType !== "mouse" || event.button) return;
                     event.currentTarget.releasePointerCapture?.(event.pointerId);
-                    pen.current = cell === "x" ? "." : "x";
-                    paint(i, n, pen.current);
+                    pen.current = { sign: cell === "x" ? "." : "x", at: [i, n], rows };
+                    pull(i, n);
                   }}
-                  onPointerEnter={() => pen.current && paint(i, n, pen.current)}
+                  onPointerEnter={() => pull(i, n)}
                   onClick={(event) => {
                     // The mouse has done its work already. This is for fingers and keys.
                     if ((event.nativeEvent as PointerEvent).pointerType !== "mouse")
-                      paint(i, n, cell === "x" ? "." : "x");
+                      onRows(draw(rows, [i, n], [i, n], cell === "x" ? "." : "x"));
                   }}
                   className={`group grid h-8 w-7 place-content-center text-[10px] leading-none font-semibold tabular-nums select-none`}
                 >
