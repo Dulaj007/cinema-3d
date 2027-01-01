@@ -218,6 +218,7 @@ export const foods = pgTable("foods", {
   cinemas: text().array().notNull().default([]),
   sort: integer().notNull().default(0),
   active: boolean().notNull().default(true),
+  asked: boolean().notNull().default(true),
   sample: boolean().notNull().default(false),
 });
 

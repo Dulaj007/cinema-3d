@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
 import type { ReactNode } from "react";
 import { SiteProvider } from "@/components/site";
-import { getMenu, getOffers } from "@/server/extras";
 import { hasGoogle } from "@/server/google";
 import { getCinemas, getSite } from "@/server/site";
 import { SITE_URL } from "@/server/url";
@@ -58,11 +57,9 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const [{ name, state, sales }, cinemas, menu, offers] = await Promise.all([
+  const [{ name, state, sales, food }, cinemas] = await Promise.all([
     getSite(),
     getCinemas(),
-    getMenu(),
-    getOffers(),
   ]);
   return (
     <html lang="en" className={`${inter.variable} ${bricolage.variable}`}>
@@ -80,7 +77,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             sample: state.sample,
             sales,
             google: hasGoogle(),
-            food: menu.length + offers.length > 0,
+            food,
             cinemas,
           }}
         >

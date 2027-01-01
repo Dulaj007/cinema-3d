@@ -31,9 +31,11 @@ export const publicOffer = ({
   ...offer
 }: OfferRow): Offer => offer;
 
-/** Everything that can be ordered, in all cinemas. */
+/** Everything that can be ordered, in all cinemas. A cinema that sells no food has no menu. */
 export const getMenu = cache(async (): Promise<Food[]> => {
-  const { sample } = (await getSite()).state;
+  const { food, state } = await getSite();
+  if (!food.on) return [];
+  const { sample } = state;
   const rows = await (
     await db()
   )
@@ -46,7 +48,10 @@ export const getMenu = cache(async (): Promise<Food[]> => {
 
 /** Offers that count, also the ones that only some people know. */
 const running = cache(async (): Promise<OfferRow[]> => {
-  const { sample } = (await getSite()).state;
+  const {
+    food,
+    state: { sample },
+  } = await getSite();
   const rows = await (
     await db()
   )
@@ -55,7 +60,9 @@ const running = cache(async (): Promise<OfferRow[]> => {
     .where(and(ne(offers.state, "off"), sample ? undefined : eq(offers.sample, false)))
     .orderBy(asc(offers.sort), asc(offers.title));
   const today = dayAt(Date.now());
-  return rows.filter(({ last }) => !last || last >= today);
+  return rows.filter(
+    ({ last, target }) => (!last || last >= today) && (food.on || target !== "food"),
+  );
 });
 
 /** What the site shows. */
@@ -153,11 +160,14 @@ export async function billOf(
     (!seller && pieces(basket) > MOST_FOOD)
   )
     return {
-      error: `That is too much food. ${MOST_FOOD} pieces at most.`,
+      error: `That is too much at once. ${MOST_FOOD} pieces at most.`,
       field: "food",
     };
   if (Object.keys(basket).some((id) => !known.has(id)))
-    return { error: "Some of the food is sold out. Please look again.", field: "food" };
+    return {
+      error: "Something you wanted is sold out. Please look again.",
+      field: "food",
+    };
   const lines = foodLines(basket, menu);
   // Guests of the cinema do not pay for their popcorn either.
   if (free)

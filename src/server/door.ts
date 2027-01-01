@@ -47,8 +47,10 @@ export interface Checked {
   seats?: string;
   people?: number;
   name?: string;
-  /** What they can pick up at the counter. */
+  /** What they have ordered to eat. */
   food?: string;
+  /** Somebody brings it. */
+  toSeat?: boolean;
   /** Rupees that are still to pay. */
   due?: number;
   /** When somebody came in with it. */
@@ -91,8 +93,8 @@ export async function check(
   if (!full)
     return { result: sample ? "sample" : "unknown", code: code || text.slice(0, 40) };
   const { order, show, hall } = full;
-  const facts = about(full);
-  const { state } = await getSite();
+  const { state, food } = await getSite();
+  const facts = { ...about(full), toSeat: food.way === "seat" };
   // A test ticket opens the door only as long as the whole site is a test.
   if (order.test && !state.sample) return { result: "sample", ...facts };
   if (order.status !== "paid" && order.status !== "booked")
@@ -219,6 +221,7 @@ export async function foodOf(cinema: string, day: string) {
     .orderBy(asc(shows.starts), asc(orders.created));
   return rows.map(({ order, starts, film, hall }) => ({
     code: order.id,
+    seats: seatNames(order.seats.map((id) => ({ id }))),
     name: order.name,
     food: order.lines.filter(({ kind }) => kind === "food"),
     film,
