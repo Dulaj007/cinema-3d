@@ -2,7 +2,7 @@ import { and, asc, count, eq, gte, lt } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Form, Submit, Switch, Text } from "@/admin/form";
-import { Badge, Card, Head, Nothing } from "@/admin/parts";
+import { Badge, Card, Chips, Head, Nothing } from "@/admin/parts";
 import { AddTimes, CopyDay, OwnPrices } from "@/admin/times";
 import { db } from "@/db";
 import { cinemas, films, halls, shows } from "@/db/schema";
@@ -109,20 +109,15 @@ export default async function Page({
       <Head title="Show times">
         Visitors see the next seven days. You can plan as far ahead as you like.
       </Head>
-      {places.length > 1 && (
-        <nav aria-label="Cinema" className="mb-4 flex flex-wrap gap-2">
-          {places.map((place) => (
-            <Link
-              key={place.id}
-              href={href({ cinema: place.id })}
-              aria-current={place.id === cinema.id ? "page" : undefined}
-              className="bg-panel text-soft aria-[current]:bg-text aria-[current]:text-night flex min-h-11 items-center rounded-full px-4.5 text-[15px] font-medium"
-            >
-              {place.short}
-            </Link>
-          ))}
-        </nav>
-      )}
+      <Chips
+        label="Cinema"
+        now={cinema.id}
+        items={places.map(({ id, short }) => ({
+          key: id,
+          label: short,
+          href: href({ cinema: id }),
+        }))}
+      />
       <nav
         aria-label="Day"
         className="no-scrollbar -mx-4 mb-5 flex gap-1.5 overflow-x-auto px-4 md:mx-0 md:px-0"

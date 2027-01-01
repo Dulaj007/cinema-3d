@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { cinemas, films, halls, orders, shows } from "@/db/schema";
 import { codeIn, type Status } from "@/lib/orders";
 import { addDays, isDay, moment } from "@/lib/time";
+import { expireAll } from "./orders";
 
 export interface Search {
   /** Code, name, phone or email. */
@@ -57,6 +58,7 @@ function wanted({ q = "", status = "all", day = "", cinema = "" }: Search) {
 
 /** Orders that fit a search, newest first. */
 export async function findOrders(search: Search, most = PAGE) {
+  await expireAll();
   const database = await db();
   const page = Math.max(1, Number(search.page) || 1);
   const where = wanted(search);

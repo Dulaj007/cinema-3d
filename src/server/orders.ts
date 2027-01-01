@@ -26,6 +26,8 @@ import { getSite } from "./site";
 import { soldCounts } from "./sold";
 
 const MINUTE = 60_000;
+/** The counter still sells while the trailers are on. */
+export const LATE = 45 * MINUTE;
 
 /** A transaction can do what the database can. */
 type On = Pick<Db, "select" | "insert" | "update" | "delete">;
@@ -52,13 +54,13 @@ export async function waysToPay(): Promise<Way[]> {
 }
 
 /** Frees the seats of everybody who did not pay in time. */
-async function expire(on: On, show: string) {
+async function expire(on: On, show?: string) {
   const late = await on
     .update(orders)
     .set({ status: "expired" })
     .where(
       and(
-        eq(orders.show, show),
+        show ? eq(orders.show, show) : undefined,
         inArray(orders.status, ["held", "booked"]),
         lt(orders.until, new Date()),
       ),
@@ -72,6 +74,9 @@ async function expire(on: On, show: string) {
       ),
     );
 }
+
+/** The same for all shows, before somebody reads a list of orders. */
+export const expireAll = async () => expire(await db());
 
 export interface Wish {
   show: string;
@@ -119,8 +124,7 @@ export async function hold(wish: Wish): Promise<Held> {
   if (!found || found.closed) return { error: "This show is not on sale any more." };
   const { show, hall, prices, starts, crowd } = found;
   const now = Date.now();
-  // The counter still sells while the trailers are on.
-  if (now >= starts + (wish.seller ? 45 * MINUTE : 0))
+  if (now >= starts + (wish.seller ? LATE : 0))
     return { error: "This show has started." };
   const seats = seatsFor(wish, layoutOf(hall.plan).byId);
   if (typeof seats === "string") return { error: seats };

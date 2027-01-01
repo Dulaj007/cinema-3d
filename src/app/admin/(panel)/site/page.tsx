@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Area, Do, Form, Submit, Switch, Text } from "@/admin/form";
-import { Card, Head } from "@/admin/parts";
+import { Card, Chips, Head } from "@/admin/parts";
 import { PictureField } from "@/admin/picture";
 import { requireAdmin } from "@/server/sessions";
 import { getSite } from "@/server/site";
@@ -11,6 +10,7 @@ import {
   saveHome,
   saveName,
   savePages,
+  saveSales,
   saveSearch,
   saveState,
 } from "./actions";
@@ -23,6 +23,7 @@ const parts = {
   contact: "Contact",
   home: "Front page",
   pages: "Questions and rules",
+  sales: "Selling tickets",
   samples: "Samples",
 };
 
@@ -36,25 +37,19 @@ export default async function Page({
   await requireAdmin();
   const [site, { part: asked }] = await Promise.all([getSite(), searchParams]);
   const part = asked && asked in parts ? (asked as keyof typeof parts) : "name";
-  const { name, search, contact, home, pages, state } = site;
+  const { name, search, contact, home, pages, sales, state } = site;
   return (
     <>
       <Head title="Name and texts">Everything the site says about itself.</Head>
-      <nav
-        aria-label="Parts"
-        className="-mx-4 mb-5 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0"
-      >
-        {Object.entries(parts).map(([key, label]) => (
-          <Link
-            key={key}
-            href={`/admin/site?part=${key}`}
-            aria-current={key === part ? "page" : undefined}
-            className="bg-panel text-soft aria-[current]:bg-text aria-[current]:text-night flex min-h-11 shrink-0 items-center rounded-full px-4.5 text-[15px] font-medium"
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <Chips
+        label="Parts"
+        now={part}
+        items={Object.entries(parts).map(([key, label]) => ({
+          key,
+          label,
+          href: `/admin/site?part=${key}`,
+        }))}
+      />
 
       {part === "name" && (
         <Card>
@@ -232,6 +227,38 @@ export default async function Page({
               defaultValue={pages.terms}
               rows={12}
               hint="Let somebody who knows the law read both before you sell tickets."
+            />
+            <Save />
+          </Form>
+        </Card>
+      )}
+
+      {part === "sales" && (
+        <Card
+          title="Selling tickets"
+          text="Visitors can pay online as soon as PayHere is connected. See Connections."
+        >
+          <Form action={saveSales}>
+            <Switch
+              name="counter"
+              label="Reserve now, pay at the counter"
+              hint="Visitors keep seats without paying. Switched off, they have to pay online."
+              defaultChecked={sales.counter}
+            />
+            <Text
+              name="release"
+              label="Free again, minutes before the film"
+              inputMode="numeric"
+              defaultValue={sales.release}
+              hint="Reserved seats that nobody has paid can be sold again from then on."
+              className="max-w-sm"
+            />
+            <Area
+              name="rules"
+              label="Below the button to pay"
+              rows={3}
+              defaultValue={sales.rules}
+              hint="For example until when somebody gets their money back."
             />
             <Save />
           </Form>

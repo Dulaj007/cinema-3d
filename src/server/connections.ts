@@ -1,5 +1,7 @@
 import "server-only";
 import { storage } from "@/db";
+import { canMail } from "./mail";
+import { payhere } from "./payhere";
 import { SITE_URL } from "./url";
 
 /** Everything outside of this program, and whether it is connected. Never shows a secret. */
@@ -19,6 +21,26 @@ export const connections = () => [
     text: "Used in search results, chats and for the way back from a payment.",
     keys: ["NEXT_PUBLIC_SITE_URL"],
     steps: "On Vercel it is known already. Set it when you use your own domain.",
+  },
+  {
+    name: "PayHere, cards and wallets",
+    on: payhere() === "live",
+    state: { live: "Connected", sandbox: "Test system", none: "Not connected" }[
+      payhere() ?? "none"
+    ],
+    text: "Visa, Mastercard, Amex, eZ Cash, mCash, Genie and more. Visitors pay on the page of PayHere, so no card number ever gets here. Without it, seats are reserved and paid at the counter.",
+    keys: ["PAYHERE_MERCHANT_ID", "PAYHERE_MERCHANT_SECRET", "PAYHERE_SANDBOX"],
+    steps:
+      "Open a merchant account on payhere.lk. There: Integrations, Add Domain, enter the domain of this site, and copy the merchant ID and the secret of that domain. Approving it takes up to a day. To try it first, use an account of sandbox.payhere.lk and set PAYHERE_SANDBOX to true.",
+  },
+  {
+    name: "Resend, emails",
+    on: canMail(),
+    state: canMail() ? "Connected" : "Not connected",
+    text: "Sends the ticket by email, and tells people when a show moves or is cancelled. Without it the ticket is on the phone only.",
+    keys: ["RESEND_API_KEY", "MAIL_FROM"],
+    steps:
+      "Make an account on resend.com, add your domain there and create a key. MAIL_FROM is the sender, for example: Cinema 3D <tickets@your-domain.lk>",
   },
   {
     name: "TMDB, film facts and posters",

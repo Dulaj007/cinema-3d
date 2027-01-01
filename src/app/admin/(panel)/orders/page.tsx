@@ -1,7 +1,7 @@
 import { Download, Search as Glass } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Badge, Head, Nothing } from "@/admin/parts";
+import { Badge, Chips, Head, Nothing } from "@/admin/parts";
 import { METHOD, STATUS } from "@/lib/orders";
 import { rupees } from "@/lib/site";
 import { clock, dayAt, monthDay, timeAt } from "@/lib/time";
@@ -54,21 +54,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
           Find
         </button>
       </form>
-      <nav
-        aria-label="Filter"
-        className="no-scrollbar -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0"
-      >
-        {Object.entries(FILTERS).map(([key, { label }]) => (
-          <Link
-            key={key}
-            href={href({ status: key === "all" ? "" : key, q: "" })}
-            aria-current={!search.q && key === status ? "page" : undefined}
-            className="bg-panel text-soft aria-[current]:bg-text aria-[current]:text-night flex min-h-11 shrink-0 items-center rounded-full px-4 text-[15px] font-medium"
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <Chips
+        label="Filter"
+        now={search.q ? "" : status}
+        items={Object.entries(FILTERS).map(([key, { label }]) => ({
+          key,
+          label,
+          href: href({ status: key === "all" ? "" : key, q: "" }),
+        }))}
+      />
       {rows.length ? (
         <>
           <p className="text-soft mb-3 text-[15px]">
