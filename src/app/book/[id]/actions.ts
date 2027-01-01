@@ -77,7 +77,10 @@ export async function book(wish: BookWish): Promise<BookAnswer> {
   };
 }
 
-/** The visitor came back without paying and chooses again. */
-export async function letGo(key: string): Promise<void> {
-  await orders.letGo(String(key));
+/** The visitor came back without paying, and starts from the seats they had. */
+export async function letGo(
+  key: string,
+): Promise<{ seats: string[]; party: Party } | undefined> {
+  const gone = await orders.letGo(String(key));
+  return gone && { seats: gone.seats, party: gone.party };
 }

@@ -83,9 +83,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
                       {order.name || (order.seller && `Sold by ${order.seller}`)}
                     </span>
                     <span className="text-soft order-5 col-span-2 min-w-0 truncate text-[15px] md:order-none md:col-span-1">
-                      {film}, {monthDay(dayAt(at), true)} {clock(timeAt(at))}, {cinema}{" "}
-                      {hall}, {order.seats.length}{" "}
-                      {order.seats.length === 1 ? "seat" : "seats"}
+                      {film}, {monthDay(dayAt(at), true)} {clock(timeAt(at))},{" "}
+                      {order.seats.length} {order.seats.length === 1 ? "seat" : "seats"},{" "}
+                      {cinema} {hall}
                     </span>
                     <span className="order-4 text-right tabular-nums md:order-none">
                       {rupees(order.total)}

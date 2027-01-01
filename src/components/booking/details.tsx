@@ -113,7 +113,7 @@ export function Details({
       : ([
           {
             name: "email",
-            label: needsMail ? "Email" : "Email, if you like",
+            label: needsMail || till ? "Email" : "Email, if you like",
             type: "email",
             autoComplete: "email",
             inputMode: "email",

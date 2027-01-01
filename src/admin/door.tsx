@@ -116,7 +116,8 @@ export function Door({ place }: { place: Place }) {
           </button>
         </form>
       </div>
-      <div aria-live="assertive">
+      {/* On a phone the answer is above the camera, where the eyes are. */}
+      <div aria-live="assertive" className="order-first md:order-none">
         {problem && <p className="text-[#ff8ba5]">{problem}</p>}
         {answer ? (
           <Answer
@@ -132,7 +133,7 @@ export function Door({ place }: { place: Place }) {
           />
         ) : (
           !problem && (
-            <p className="text-soft border-line rounded-2xl border border-dashed p-8 text-center">
+            <p className="text-soft border-line hidden rounded-2xl border border-dashed p-8 text-center md:block">
               The answer appears here.
             </p>
           )
@@ -336,7 +337,9 @@ function Scanner({
   }, [on, onRead, onEnd]);
 
   return (
-    <div className="bg-panel relative aspect-square w-full overflow-hidden rounded-3xl md:aspect-[4/3]">
+    <div
+      className={`bg-panel relative aspect-square w-full overflow-hidden rounded-3xl md:block md:aspect-[4/3] ${on || problem ? "" : "hidden"}`}
+    >
       <video
         ref={video}
         muted

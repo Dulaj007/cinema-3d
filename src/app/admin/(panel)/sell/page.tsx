@@ -59,7 +59,7 @@ export default async function Page({
                   href={`/admin/sell/${id}`}
                   className="bg-panel hover:bg-raised flex h-full items-center gap-4 rounded-2xl p-4 transition-colors"
                 >
-                  <span className="font-display w-24 shrink-0 text-2xl font-bold tabular-nums">
+                  <span className="font-display w-26 shrink-0 text-[1.4rem] font-bold whitespace-nowrap tabular-nums">
                     {clock(timeAt(starts))}
                   </span>
                   <span className="min-w-0 flex-1">

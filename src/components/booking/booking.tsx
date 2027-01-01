@@ -56,7 +56,7 @@ export function Booking({
   ways: Way[];
   book: (wish: BookWish) => Promise<BookAnswer>;
   /** Gives back the seats of an order that was not paid. */
-  letGo?: (key: string) => Promise<void>;
+  letGo?: (key: string) => Promise<{ seats: string[]; party: Party } | undefined>;
   /** An admin sells at the counter. */
   till?: boolean;
   now: number;
@@ -67,12 +67,15 @@ export function Booking({
   const { cinemas } = useSite();
   const cinema = cinemas.find(({ id }) => id === show.cinema) ?? cinemas[0];
   const layout = layoutOf(hall.plan);
+  /** Seats that were given back just now. The next answer of the server knows that itself. */
+  const [freed, setFreed] = useState<{ seats: string[]; of: string[] }>();
   const taken = useMemo(() => {
     const set = new Set(sold);
+    if (freed?.of === sold) freed.seats.forEach((id) => set.delete(id));
     for (const ticket of tickets ?? [])
       if (ticket.show === show.id) ticket.seats.forEach((id) => set.add(id));
     return set;
-  }, [show, sold, tickets]);
+  }, [show, sold, tickets, freed]);
 
   const [party, setParty] = useState<Party>({ adults: 2, children: 0 });
   // Two good seats are chosen already, so the fastest booking is a single tap.
@@ -101,8 +104,14 @@ export function Booking({
     const key = heldFor(show.id);
     if (!key || !letGo) return;
     keepHeld();
-    letGo(key).then(() => router.refresh());
-  }, [show.id, letGo, router]);
+    letGo(key).then((gone) => {
+      if (!gone) return;
+      setFreed({ seats: gone.seats, of: sold });
+      setParty(gone.party);
+      setPicked(gone.seats.flatMap((id) => layout.byId.get(id) ?? []));
+      router.refresh();
+    });
+  }, [show.id, letGo, router, sold, layout]);
   const next = () => {
     history.pushState(null, "", "?step=name");
     setStep("name");

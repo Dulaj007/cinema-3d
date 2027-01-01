@@ -1,5 +1,17 @@
 import "server-only";
-import { and, count, desc, eq, gte, ilike, inArray, lt, or, sum } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  lt,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 import { db } from "@/db";
 import { cinemas, films, halls, orders, shows } from "@/db/schema";
 import { codeIn, type Status } from "@/lib/orders";
@@ -20,12 +32,12 @@ export interface Search {
 export const FILTERS: Record<string, { label: string; of: Status[] }> = {
   all: {
     label: "All",
-    of: ["paid", "booked", "held", "refund", "refunded", "cancelled"],
+    of: ["paid", "booked", "held", "refund", "refunded"],
   },
   paid: { label: "Paid", of: ["paid"] },
   booked: { label: "To pay at the counter", of: ["booked"] },
   refund: { label: "Pay back", of: ["refund"] },
-  gone: { label: "Not finished", of: ["expired", "cancelled", "refunded", "held"] },
+  gone: { label: "Cancelled or not paid", of: ["expired", "cancelled"] },
 };
 export const PAGE = 50;
 
@@ -37,14 +49,14 @@ function wanted({ q = "", status = "all", day = "", cinema = "" }: Search) {
   const phone = text.replace(/\D/g, "").replace(/^(?:0094|94|0)/, "");
   return and(
     text
-      ? code
-        ? eq(orders.id, code)
-        : or(
-            ilike(orders.id, like),
-            ilike(orders.name, like),
-            ilike(orders.email, like),
-            phone.length > 3 ? ilike(orders.phone, `%${phone}%`) : undefined,
-          )
+      ? or(
+          // "Kamala" could be a code as well, so the names are searched in any case.
+          code ? eq(orders.id, code) : undefined,
+          ilike(orders.id, like),
+          ilike(orders.name, like),
+          ilike(orders.email, like),
+          phone.length > 3 ? ilike(orders.phone, `%${phone}%`) : undefined,
+        )
       : inArray(orders.status, (FILTERS[status] ?? FILTERS.all).of),
     isDay(day)
       ? and(
@@ -81,7 +93,14 @@ export async function findOrders(search: Search, most = PAGE) {
       .limit(most)
       .offset((page - 1) * most),
     database
-      .select({ n: count(), total: sum(orders.total).mapWith(Number) })
+      .select({
+        n: count(),
+        // What nobody paid or what went back is not money.
+        total:
+          sql<number>`sum(${orders.total}) filter (where ${notInArray(orders.status, ["expired", "cancelled", "refunded"])})`.mapWith(
+            Number,
+          ),
+      })
       .from(orders)
       .innerJoin(shows, eq(orders.show, shows.id))
       .innerJoin(halls, eq(shows.hall, halls.id))
