@@ -60,15 +60,11 @@ describe("the phone", () => {
     await bar.waitFor();
     await page.getByRole("main").getByRole("link", { name: "Book", exact: true }).tap();
     const dialog = page.getByRole("dialog", { name: "Book a seat" });
-    const film = dialog.getByRole("button", { name: "King", exact: true });
-    await film.waitFor();
-    assert.equal(await film.getAttribute("aria-pressed"), "true");
-    assert.deepEqual(await dialog.getByRole("heading", { level: 3 }).allTextContents(), [
-      "King",
-    ]);
-    // A second tap shows everything again.
-    await film.tap();
-    assert.equal(await film.getAttribute("aria-pressed"), "false");
+    const films = dialog.getByRole("heading", { level: 3 });
+    await films.first().waitFor();
+    assert.deepEqual(await films.allTextContents(), ["King"]);
+    await dialog.getByRole("button", { name: "Show all movies" }).tap();
+    assert.ok((await films.count()) > 1);
     await dialog.getByRole("button", { name: "Close" }).tap();
     await dialog.waitFor({ state: "hidden" });
     assert.deepEqual(problems, []);
@@ -122,9 +118,13 @@ describe("the phone", () => {
     await header(page).tap();
     const dialog = page.getByRole("dialog", { name: "Book a seat" });
     await times(dialog).first().waitFor();
-    assert.ok(
-      await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth),
+    // Words for people who listen to the page are one pixel wide on purpose.
+    const cut = await dialog.evaluate((element) =>
+      [element, ...element.querySelectorAll("*")]
+        .filter((part) => part.clientWidth > 1 && part.scrollWidth > part.clientWidth + 1)
+        .map((part) => `${part.tagName} ${part.textContent.slice(0, 40)}`),
     );
+    assert.deepEqual(cut, []);
     await close();
   });
 });

@@ -45,7 +45,7 @@ export function Stub({
   const text = (
     <>
       <span className="font-display text-[17px] font-bold tabular-nums">
-        {when && <span className="font-semibold">{when} </span>}
+        {when && <span className="font-semibold max-[359px]:block">{when} </span>}
         {clock(show.time)}
       </span>
       <span

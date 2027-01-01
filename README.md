@@ -13,7 +13,7 @@
 ![Five phones: film of the day, booking window, seats, food and ticket](docs/phones.webp)
 
 - **Three taps from anywhere to a seat.** "Book" opens films, days and times on every page. Two good seats are chosen already.
-- **See the screen before you sit there.** Tap a seat and look around with a finger. One tap moves the whole group.
+- **See the screen before you sit there.** Tap a seat and look around with a finger. Every tap is one seat, so friends can also sit apart.
 - **Pay the Sri Lankan way.** Cards, eZ Cash, mCash, Genie and more through PayHere, or cash at the counter.
 - **Popcorn without standing in line.** Food goes on the same bill, and offers and codes take something off it.
 - **The ticket is a QR code** on the phone and in the mail, with calendar, directions and seat plan.

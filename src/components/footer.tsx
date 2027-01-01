@@ -9,11 +9,11 @@ import { Address, Contact } from "./visit";
 
 const columns = (food: boolean) => [
   {
-    title: "Films",
+    title: "Movies",
     places: [
       ["Now showing", "/#now"],
       ["Coming soon", "/movies#soon"],
-      ["All times", "/schedule"],
+      ["Showtimes", "/schedule"],
     ],
   },
   {
@@ -100,20 +100,22 @@ export async function Footer() {
           </ul>
         </div>
       </div>
-      <div className="relative mt-6 h-[50vw] max-h-[27rem] min-h-52">
+      {/* The name sets behind the hills like the sun. Its size rules everything here, so the hills meet it at the same height on every screen. */}
+      <div className="relative mt-8 h-[1.5em] text-[19vw] max-md:mb-6 xl:text-[15.5rem]">
+        <div className="absolute inset-x-0 -top-1/4 bottom-0 bg-[radial-gradient(50%_50%_at_50%_52%,#ef5a6233,#6d1f521f_50%,transparent)]" />
         <p
           aria-hidden
-          className="font-display absolute inset-x-0 top-0 text-center text-[19vw] leading-none font-extrabold tracking-[-0.055em] whitespace-nowrap text-transparent select-none xl:text-[15.5rem]"
+          className="font-display absolute inset-x-0 top-0 text-center leading-none font-extrabold tracking-[-0.055em] whitespace-nowrap text-transparent select-none"
           style={{
             backgroundImage:
-              "linear-gradient(180deg, #ffb469 12%, #ef5a62 46%, #6d1f52 78%)",
+              "linear-gradient(180deg, #ffc27d 14%, #ff9a5c 34%, #ef5a62 58%, #a8336a 80%)",
             backgroundClip: "text",
             WebkitBackgroundClip: "text",
           }}
         >
           {name.name}
         </p>
-        <Hills className="top-[6%] bottom-0 md:top-[20%]" />
+        <Hills className="top-[32%] bottom-0" />
       </div>
     </footer>
   );

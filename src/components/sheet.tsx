@@ -29,7 +29,7 @@ export function Sheet({
       onClick={(event) => event.target === dialog.current && onClose()}
       className="sheet bg-panel text-text"
     >
-      <div className="flex items-center justify-between gap-4 pb-3">
+      <div className="sheet-edge flex items-center justify-between gap-4 pt-5 pb-3 md:pt-6">
         <h2 className="text-2xl">{title}</h2>
         <button
           type="button"
@@ -40,7 +40,7 @@ export function Sheet({
           <X className="size-5" />
         </button>
       </div>
-      {open && children}
+      <div className="sheet-edge sheet-inside">{open && children}</div>
     </dialog>
   );
 }

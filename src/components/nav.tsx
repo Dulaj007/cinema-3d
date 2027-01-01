@@ -1,18 +1,10 @@
 "use client";
 
-import {
-  Armchair,
-  CalendarClock,
-  Clapperboard,
-  Popcorn,
-  Ticket,
-  UserRound,
-} from "lucide-react";
+import { CalendarClock, Clapperboard, Ticket, UserRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMe } from "@/lib/me";
-import { useSite } from "./site";
 
 interface Place {
   href: string;
@@ -21,27 +13,23 @@ interface Place {
   under?: string;
 }
 
-/** In the header, where there is room for words. */
+/**
+ * In the header, where there is room for words. Only what people come for: the hall, the food and the
+ * way to the cinema are on the front page and in the footer.
+ */
 const top: Place[] = [
-  { href: "/", label: "Films", under: "/movies" },
-  { href: "/schedule", label: "Times" },
-  { href: "/food", label: "Food" },
-  { href: "/hall", label: "The hall" },
-  { href: "/visit", label: "Visit" },
+  { href: "/movies", label: "Movies" },
+  { href: "/schedule", label: "Showtimes" },
   { href: "/tickets", label: "My tickets", under: "/order" },
 ];
 
-/** At the bottom of a phone: what people need most. */
+/** At the bottom of a phone. */
 const tabs = [
   { href: "/", label: "Home", icon: Clapperboard, under: "/movies" },
-  { href: "/schedule", label: "Times", icon: CalendarClock },
-  { href: "/food", label: "Food", icon: Popcorn },
-  { href: "/tickets", label: "Tickets", icon: Ticket, under: "/order" },
+  { href: "/schedule", label: "Showtimes", icon: CalendarClock },
+  { href: "/tickets", label: "My tickets", icon: Ticket, under: "/order" },
   { href: "/profile", label: "Profile", icon: UserRound },
 ];
-
-/** A cinema without a menu shows its hall instead. */
-const hall = { href: "/hall", label: "The hall", icon: Armchair };
 
 function useCurrent() {
   const path = usePathname();
@@ -54,15 +42,14 @@ function useCurrent() {
 /** Links in the header, from tablets upwards. */
 export function TopLinks() {
   const current = useCurrent();
-  const { food } = useSite();
   return (
     <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
-      {(food ? top : top.filter(({ href }) => href !== "/food")).map((place) => (
+      {top.map((place) => (
         <Link
           key={place.href}
           href={place.href}
           aria-current={current(place) ? "page" : undefined}
-          className={`text-soft hover:text-text aria-[current]:text-text rounded-full px-3 py-2 text-[15px] transition-colors aria-[current]:bg-[#fff0e614] lg:px-3.5 ${food && place.href === "/visit" ? "max-lg:hidden" : ""}`}
+          className="text-soft hover:text-text aria-[current]:text-text rounded-full px-3 py-2 text-[15px] whitespace-nowrap transition-colors aria-[current]:bg-[#fff0e614] lg:px-4"
         >
           {place.label}
         </Link>
@@ -102,27 +89,24 @@ export function ProfileLink() {
 /** Links within reach of the thumb, on phones. */
 export function TabBar() {
   const current = useCurrent();
-  const { food } = useSite();
   return (
     <nav
       aria-label="Main"
       className="border-line fixed inset-x-0 bottom-0 z-40 border-t bg-[#110e15] pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      <ul className="mx-auto grid max-w-md grid-cols-5">
-        {tabs
-          .map((place) => (place.href === "/food" && !food ? hall : place))
-          .map((place) => (
-            <li key={place.href}>
-              <Link
-                href={place.href}
-                aria-current={current(place) ? "page" : undefined}
-                className="text-faint aria-[current]:text-ember grid h-16 place-content-center justify-items-center gap-1 text-[11px] font-medium"
-              >
-                <place.icon className="size-[22px]" strokeWidth={1.8} aria-hidden />
-                {place.label}
-              </Link>
-            </li>
-          ))}
+      <ul className="mx-auto grid max-w-md grid-cols-4">
+        {tabs.map((place) => (
+          <li key={place.href}>
+            <Link
+              href={place.href}
+              aria-current={current(place) ? "page" : undefined}
+              className="text-faint aria-[current]:text-ember grid h-16 place-content-center justify-items-center gap-1 text-[11px] font-medium"
+            >
+              <place.icon className="size-[22px]" strokeWidth={1.8} aria-hidden />
+              {place.label}
+            </Link>
+          </li>
+        ))}
       </ul>
     </nav>
   );

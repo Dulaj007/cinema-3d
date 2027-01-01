@@ -67,9 +67,8 @@ function best(
 
 const mean = (numbers: number[]) =>
   numbers.reduce((sum, n) => sum + n, 0) / numbers.length;
-const middle = (seats: Seat[]) => mean(seats.map((seat) => seat.x));
 
-/** The best seats that are left. A group that is too large for any row gets as many as fit. */
+/** The best seats that are left, side by side. A group that fits in no row is split. */
 export function together(
   party: Party,
   taken: ReadonlySet<string>,
@@ -86,35 +85,55 @@ export function together(
       (group) => mean(group.map((seat) => viewFrom(seat, layout.screen).score)),
       rows,
     );
-    if (seats.length) return seats;
+    if (seats.length) return fit(seats, party, taken, layout);
   }
   return [];
 }
 
-/** Seats around one that somebody has tapped. That one is always part of it. */
-export function around(
-  at: Seat,
+/** Seats that a group needs. In couple boxes that is an even number. */
+const needed = (party: Party, kind: Seat["kind"]) =>
+  size(party, kind) * (kind === "box" ? 2 : 1);
+
+/**
+ * The same seats for a group that has become larger or smaller. New people get the free places
+ * closest to the others, and the seats that were chosen last are the first to go.
+ */
+export function fit(
+  chosen: readonly Seat[],
   party: Party,
   taken: ReadonlySet<string>,
   layout: Layout,
 ): Seat[] {
-  const rows = stretchesOf(layout).filter(({ row }) => row === at.row);
-  for (let count = size(party, at.kind); count > 0; count--) {
-    const seats = best(
-      count,
-      taken,
-      (group) => (group.includes(at) ? -Math.abs(middle(group) - at.x) : -Infinity),
-      rows,
-    );
-    if (seats.length) return seats;
+  if (!chosen.length) return together(party, taken, layout);
+  const [{ kind }] = chosen;
+  const seats = chosen.slice(0, needed(party, kind));
+  const places = stretchesOf(layout)
+    .flatMap((stretch) => stretch.places)
+    .filter((place) => place[0].kind === kind);
+  while (seats.length < needed(party, kind)) {
+    let next: Seat[] | undefined;
+    let closest = Infinity;
+    for (const place of places) {
+      if (place.some((seat) => taken.has(seat.id) || seats.includes(seat))) continue;
+      const away =
+        Math.min(
+          // Another row is further away than it looks: people want to sit beside each other.
+          ...seats.map((seat) =>
+            Math.hypot(seat.x - place[0].x, (seat.z - place[0].z) * 2),
+          ),
+        ) - viewFrom(place[0], layout.screen).score;
+      if (away < closest) [next, closest] = [place, away];
+    }
+    if (!next) break;
+    seats.push(...next);
   }
-  return [];
+  return seats;
 }
 
 /**
- * What a tap on the map does:
- * on one of your seats it gives that seat back, on another seat it fills up the group, and once
- * everybody has a seat it moves the whole group.
+ * What a tap on the map does. Every tap is about one place, so a group can sit wherever it wants:
+ * it gives back a seat of yours, or takes a free one. When everybody has a seat already, the one
+ * that was chosen first moves there.
  */
 export function tap(
   seat: Seat,
@@ -123,19 +142,15 @@ export function tap(
   taken: ReadonlySet<string>,
   layout: Layout,
 ): Seat[] {
-  if (taken.has(seat.id)) return [...chosen];
-  if (chosen.includes(seat))
-    return chosen.filter(
-      (other) => other !== seat && (!seat.box || other.box !== seat.box),
-    );
-  const same = chosen.length > 0 && chosen[0].kind === seat.kind;
-  const missing = size(party, seat.kind) * (seat.kind === "box" ? 2 : 1) - chosen.length;
-  if (!same || missing <= 0) return around(seat, party, taken, layout);
-  const busy = new Set([...taken, ...chosen.map((other) => other.id)]);
-  return [
-    ...chosen,
-    ...around(seat, { adults: missing, children: 0 }, busy, layout),
-  ].sort((a, b) => a.z - b.z || a.x - b.x);
+  // A couple box is sold as a whole.
+  const place = seat.box ? layout.seats.filter(({ box }) => box === seat.box) : [seat];
+  if (place.some(({ id }) => taken.has(id))) return [...chosen];
+  const others = chosen.filter((other) => !place.includes(other));
+  if (others.length < chosen.length) return others;
+  const room = needed(party, seat.kind) - place.length;
+  // Boxes and single seats are never in one booking.
+  const same = others.filter(({ kind }) => kind === seat.kind);
+  return [...(room ? same.slice(-room) : []), ...place];
 }
 
 /** Everybody has a seat. */

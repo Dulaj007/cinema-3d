@@ -5,12 +5,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { picture, type Film } from "@/lib/film";
 import { isOver, type Week } from "@/lib/shows";
-import { dayAt, dayName, length } from "@/lib/time";
+import { dayAt, dayName, length, weekday } from "@/lib/time";
 import { Save } from "./save";
 import { useWeek } from "./site";
 import { Stub, useNow } from "./time";
 
-/** Buttons for the days that can be booked. */
+/** The days that can be booked, like a strip of a calendar. All of them fit on every screen. */
 export function Days({
   days,
   value,
@@ -23,16 +23,26 @@ export function Days({
   onChange: (day: string) => void;
 }) {
   return (
-    <div role="group" aria-label="Day" className="rail gap-2 py-1">
+    <div
+      role="group"
+      aria-label="Day"
+      className="bg-panel in-[.sheet]:bg-raised flex w-full rounded-2xl p-1 md:w-fit in-[.sheet]:md:w-full"
+    >
       {days.map((day) => (
         <button
           key={day}
           type="button"
           aria-pressed={day === value}
+          aria-label={dayName(day, today)}
           onClick={() => onChange(day)}
-          className="bg-panel text-soft hover:text-text aria-pressed:bg-text in-[.sheet]:not-aria-pressed:bg-raised aria-pressed:text-night min-h-11 rounded-full px-4.5 text-[15px] font-medium transition-colors"
+          className="text-soft hover:text-text aria-pressed:bg-text aria-pressed:text-night grid min-h-14 min-w-0 flex-1 place-content-center justify-items-center rounded-xl transition-colors md:min-w-16"
         >
-          {dayName(day, today)}
+          <span className="text-xs leading-tight">
+            {day === today ? "Today" : weekday(day, true)}
+          </span>
+          <span className="font-display text-xl leading-tight font-semibold tabular-nums">
+            {Number(day.slice(8))}
+          </span>
         </button>
       ))}
     </div>

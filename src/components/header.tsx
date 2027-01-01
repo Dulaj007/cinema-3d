@@ -1,6 +1,5 @@
 "use client";
 
-import { Phone } from "lucide-react";
 import Link from "next/link";
 import { useSync } from "@/lib/me";
 import { tel } from "@/lib/site";
@@ -39,7 +38,6 @@ export function Header() {
   useSync();
   useInstallOffer();
   const { name } = useSite();
-  const { phone } = useCinema();
   return (
     <header className="pointer-events-none sticky top-0 z-40 px-3 pt-3 md:px-6">
       <div className="border-line pointer-events-auto mx-auto flex h-14 max-w-[76rem] items-center justify-between rounded-full border bg-[#120f16f2] pr-1.5 pl-3 md:bg-[#120f16b8] md:pl-4 md:backdrop-blur-xl">
@@ -49,15 +47,6 @@ export function Header() {
         <TopLinks />
         <div className="flex shrink-0 items-center gap-0.5 md:gap-1.5">
           <CinemaSwitch />
-          {phone && (
-            <a
-              href={tel(phone)}
-              aria-label={`Call the cinema, ${phone}`}
-              className="text-soft hover:text-text grid size-11 place-content-center rounded-full transition-colors max-[359px]:hidden"
-            >
-              <Phone className="size-5" strokeWidth={1.8} aria-hidden />
-            </a>
-          )}
           <ProfileLink />
           <BookButton className="cta min-h-11 px-5 py-2 text-[15px]">Book</BookButton>
         </div>

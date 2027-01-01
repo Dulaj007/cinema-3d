@@ -142,18 +142,16 @@ function Choices({ first }: { first: string }) {
 /** The shape of what comes, for a slow connection. */
 const Waiting = () => (
   <div aria-hidden className="animate-pulse">
-    <div className="flex gap-3 py-1">
-      {[0, 1, 2].map((i) => (
-        <span key={i} className="bg-raised h-27 w-18 rounded-xl" />
-      ))}
-    </div>
-    <div className="mt-4 flex gap-2">
-      {[0, 1, 2].map((i) => (
-        <span key={i} className="bg-raised h-11 w-24 rounded-full" />
-      ))}
-    </div>
-    <span className="bg-raised mt-7 block h-6 w-44 rounded-lg" />
-    <span className="bg-raised mt-4 block h-13 w-28 rounded-lg" />
+    <span className="bg-raised block h-16 rounded-2xl" />
+    {[0, 1, 2].map((i) => (
+      <div key={i} className="mt-5 flex gap-4">
+        <span className="bg-raised h-28 w-19 rounded-xl" />
+        <div>
+          <span className="bg-raised block h-6 w-44 rounded-lg" />
+          <span className="bg-raised mt-6 block h-13 w-28 rounded-lg" />
+        </div>
+      </div>
+    ))}
   </div>
 );
 
@@ -191,60 +189,50 @@ function Chooser({
       {!day && (
         <p className="text-soft py-4">There are no shows in the next seven days yet.</p>
       )}
-      <ul aria-label="Film" className="rail -mx-5 gap-3 px-5 py-1">
-        {playing.map(({ slug, title, poster, accent }) => (
-          <li key={slug} style={{ "--accent": accent } as React.CSSProperties}>
-            <button
-              type="button"
-              aria-pressed={slug === film?.slug}
-              aria-label={title}
-              // A second tap shows all films again.
-              onClick={() => setPicked(slug === film?.slug ? "" : slug)}
-              className={`block rounded-xl ring-2 ring-offset-2 ring-offset-[#16131b] transition-opacity ${
-                slug === film?.slug
-                  ? "ring-(--accent)"
-                  : `ring-transparent ${film ? "opacity-50" : ""}`
-              }`}
-            >
-              <Image
-                src={poster || "/views/hall.webp"}
-                alt=""
-                width={72}
-                height={108}
-                sizes="72px"
-                className="h-27 w-18 rounded-xl object-cover"
-              />
-            </button>
-          </li>
-        ))}
-      </ul>
       {day && (
-        <div className="mt-3">
-          <Days
-            days={week.map((entry) => entry.day)}
-            value={day}
-            today={today}
-            onChange={setChosen}
-          />
-        </div>
+        <Days
+          days={week.map((entry) => entry.day)}
+          value={day}
+          today={today}
+          onChange={setChosen}
+        />
       )}
-      <ul className="mt-5 grid gap-6" aria-live="polite">
-        {listed.map(({ slug, title, accent, runtime, rating }) => (
-          <li key={slug} style={{ "--accent": accent } as React.CSSProperties}>
-            <h3 className="text-xl">{title}</h3>
-            <p className="text-soft mt-1 text-[14.5px]">
-              {[runtime && length(runtime), rating].filter(Boolean).join(", ")}
-            </p>
-            <div className="mt-2.5 flex flex-wrap gap-2">
-              {shows
-                ?.filter((show) => show.film === slug)
-                .map((show) => (
-                  <Stub key={show.id} show={show} film={title} />
-                ))}
+      <ul className="mt-5 grid gap-5" aria-live="polite">
+        {listed.map(({ slug, title, poster, accent, runtime, rating }) => (
+          <li
+            key={slug}
+            className="flex gap-4"
+            style={{ "--accent": accent } as React.CSSProperties}
+          >
+            <Image
+              src={poster || "/views/hall.webp"}
+              alt=""
+              width={80}
+              height={120}
+              sizes="80px"
+              className="h-28 w-19 shrink-0 rounded-xl object-cover"
+            />
+            <div className="min-w-0">
+              <h3 className="text-xl">{title}</h3>
+              <p className="text-soft mt-0.5 text-sm">
+                {[runtime && length(runtime), rating].filter(Boolean).join(", ")}
+              </p>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {shows
+                  ?.filter((show) => show.film === slug)
+                  .map((show) => (
+                    <Stub key={show.id} show={show} film={title} />
+                  ))}
+              </div>
             </div>
           </li>
         ))}
       </ul>
+      {film && playing.length > 1 && (
+        <button type="button" onClick={() => setPicked("")} className="ghost mt-6">
+          Show all movies
+        </button>
+      )}
     </>
   );
 }

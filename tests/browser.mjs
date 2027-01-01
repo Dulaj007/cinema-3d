@@ -100,11 +100,12 @@ describe("the site", { timeout: 600_000 }, () => {
       assert.equal(seats.length, 3);
       await page.getByText("Rs. 2,000").waitFor();
 
-      // The seat that is touched is always part of the group.
-      const free = page.locator('[data-seat][data-state="free"]:not([data-box])').first();
-      const wanted = await free.getAttribute("data-seat");
-      await free.click();
-      assert.ok((await yours(page)).includes(wanted));
+      // Every tap is one seat, so the three can sit in different corners.
+      const free = page.locator('[data-seat][data-state="free"]:not([data-box])');
+      const ids = await free.evaluateAll((all) => all.map((seat) => seat.dataset.seat));
+      const apart = [ids[0], ids[ids.length >> 1], ids[ids.length - 1]];
+      for (const id of apart) await page.locator(`[data-seat="${id}"]`).click();
+      assert.deepEqual(await yours(page), [...apart].sort());
       await page.getByRole("button", { name: "Best seats" }).click();
 
       await page.getByRole("button", { name: "Continue" }).click();
@@ -251,7 +252,7 @@ describe("the site", { timeout: 600_000 }, () => {
     // Seven days were built, and three of them are over.
     const days = page.getByRole("group", { name: "Day" }).getByRole("button");
     await days.nth(4).waitFor({ state: "detached" });
-    assert.equal(await days.first().innerText(), "Today");
+    assert.equal(await days.first().getAttribute("aria-label"), "Today");
     await page.clock.runFor(30_000);
     await page.waitForTimeout(500);
     // Three times, and three more if a new version came in between.
