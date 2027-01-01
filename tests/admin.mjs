@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import sharp from "sharp";
-import { computer, phone, start, watch } from "./site.mjs";
+import { computer, phone, start, watch, patience } from "./site.mjs";
 
 const KEY = "three-random-words";
 const owner = {
@@ -18,11 +18,15 @@ let page;
 let problems;
 
 before(async () => {
-  ({ site, browser, stop } = await start(Number(process.env.ADMIN_PORT ?? 4174), {
-    ADMIN_SETUP_KEY: KEY,
-  }));
+  ({ site, browser, stop } = await start(
+    Number(process.env.ADMIN_PORT ?? 4174),
+    {
+      ADMIN_SETUP_KEY: KEY,
+    },
+    { flat: true },
+  ));
   page = await (await browser.newContext(computer)).newPage();
-  page.setDefaultTimeout(15_000);
+  page.setDefaultTimeout(patience);
   page.on("dialog", (dialog) => dialog.accept());
   problems = watch(page);
 });
@@ -88,7 +92,7 @@ describe("the admin panel", { timeout: 300_000 }, () => {
     await says(page, "Nimal can sign in now.");
 
     const nimal = await (await browser.newContext(phone)).newPage();
-    nimal.setDefaultTimeout(15_000);
+    nimal.setDefaultTimeout(patience);
     await nimal.goto(`${site}/admin/login`);
     await fill(nimal, { Email: "nimal@example.com", Password: "door-door-door" });
     await press(nimal, "Sign in");
@@ -236,7 +240,7 @@ describe("the admin panel", { timeout: 300_000 }, () => {
 
     // A visitor chooses the new cinema and takes a seat in the hall that was just drawn.
     const visitor = await (await browser.newContext(phone)).newPage();
-    visitor.setDefaultTimeout(15_000);
+    visitor.setDefaultTimeout(patience);
     const wrong = watch(visitor);
     // The window that books from every page knows them as well.
     const { week } = await (await visitor.request.get(`${site}/api/programme`)).json();
@@ -258,6 +262,13 @@ describe("the admin panel", { timeout: 300_000 }, () => {
 
     // Used halls stay, because tickets belong to them.
     await page.goto(`${site}/admin/halls/galle-fort-cinema-1`);
+    // With a mouse nobody can push the map to the side, so all of it has to be there.
+    const map = page.locator(".seat-map").last();
+    await map.waitFor();
+    assert.ok(
+      await map.evaluate((e) => e.offsetWidth <= e.parentElement.clientWidth),
+      "the map is cut off",
+    );
     await press(page, "Remove this hall");
     await says(page, "This hall has times ahead.");
   });
