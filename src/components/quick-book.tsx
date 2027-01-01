@@ -229,7 +229,15 @@ function Chooser({
         ))}
       </ul>
       {film && playing.length > 1 && (
-        <button type="button" onClick={() => setPicked("")} className="ghost mt-6">
+        <button
+          type="button"
+          onClick={() => {
+            // The day stays, also when the other films have an earlier one.
+            setChosen(day ?? "");
+            setPicked("");
+          }}
+          className="ghost mt-6"
+        >
           Show all movies
         </button>
       )}
